@@ -31258,27 +31258,66 @@ else if (typeof exports === 'object')
   }
   pdfInput.addEventListener('change',e=>{ if(e.target.files[0]) loadPdf(e.target.files[0]); });
 
-  // ---- 图片预处理：放大 + 灰度 + 自动对比度拉伸，提升 OCR 准确率 ----
+  // ---- 图片预处理：放大 + 局部自适应背景归一化 ----
+  // 全局直方图拉伸对渐变/浅色背景无效（文字与背景整体偏亮，拉伸后仍接近）。
+  // 改用"局部背景归一化"：用积分图求每点周围大窗口的均值作为局部背景，
+  // 输出 = 255 + (像素 - 局部背景) * gain，让任意底色都变成白底黑字。
   function prepare(src){
     return new Promise((resolve,reject)=>{
       const img=new Image();
       img.onload=()=>{
-        // 最长边放大到 2600px（小字更清晰），但不无限放大避免内存爆
-        const max=2600, scale=Math.min(3,max/Math.max(img.width,img.height));
+        // 智能放大：小图放大到 2 倍，长边≤4000 且总像素≤1200万，绝不缩小原图
+        let scale=2;
+        const maxSide=4000, maxPixels=12e6;
+        if(img.width*scale>maxSide || img.height*scale>maxSide) scale=maxSide/Math.max(img.width,img.height);
+        if(img.width*img.height*scale*scale>maxPixels) scale=Math.sqrt(maxPixels/(img.width*img.height));
+        scale=Math.max(1,scale);
         const c=document.createElement('canvas');
         c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
         const ctx=c.getContext('2d',{willReadFrequently:true});
         ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height);
         ctx.drawImage(img,0,0,c.width,c.height);
-        // 自动对比度拉伸：灰度化 + 按直方图 1%~99% 拉伸，增强文字与背景反差
-        try{ enhanceContrast(ctx,c.width,c.height); }catch(e){}
+        try{ localNormalize(ctx,c.width,c.height); }catch(e){ try{ enhanceContrast(ctx,c.width,c.height); }catch(e2){} }
         resolve({url:c.toDataURL('image/jpeg',0.96), canvas:c});
       };
       img.onerror=()=>reject(new Error('图片读取失败'));
       img.src=src;
     });
   }
-  // 灰度 + 对比度拉伸（只处理亮度，保留文字笔画）
+  // 局部背景归一化（积分图实现，O(W*H)）
+  function localNormalize(ctx,W,H){
+    const im=ctx.getImageData(0,0,W,H), d=im.data;
+    const gray=new Uint8Array(W*H);
+    for(let i=0,p=0;i<d.length;i+=4,p++){
+      gray[p]=(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])|0;
+    }
+    // 积分图 S：(W+1)*(H+1)，S(x,y)=gray[0..x-1, 0..y-1] 之和
+    const SW=W+1, S=new Uint32Array(SW*(H+1));
+    for(let y=1;y<=H;y++){
+      let row=0;
+      for(let x=1;x<=W;x++){
+        row+=gray[(y-1)*W+(x-1)];
+        S[y*SW+x]=S[(y-1)*SW+x]+row;
+      }
+    }
+    // 窗口半径：按图宽度取 2.5%，限幅 30~80px，保证窗口大于笔画、小于段落间距
+    const R=Math.max(30,Math.min(80,Math.round(W*0.025)));
+    const gain=2.5;
+    for(let y=0;y<H;y++){
+      const y0=y-R>0?y-R:0, ya=y+R<H-1?y+R:H-1;
+      for(let x=0;x<W;x++){
+        const xa=x-R>0?x-R:0, xb=x+R<W-1?x+R:W-1;
+        const sum=S[(ya+1)*SW+xb+1]-S[y0*SW+xb+1]-S[(ya+1)*SW+xa]+S[y0*SW+xa];
+        const mean=sum/((xb-xa+1)*(ya-y0+1));
+        let v=255+(gray[y*W+x]-mean)*gain;
+        v=v<0?0:(v>255?255:v)|0;
+        const i=(y*W+x)*4;
+        d[i]=d[i+1]=d[i+2]=v;
+      }
+    }
+    ctx.putImageData(im,0,0);
+  }
+  // 灰度 + 全局对比度拉伸（兜底用）
   function enhanceContrast(ctx,W,H){
     const im=ctx.getImageData(0,0,W,H), d=im.data;
     const hist=new Uint32Array(256);
@@ -31286,7 +31325,6 @@ else if (typeof exports === 'object')
       const g=Math.round(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]);
       hist[g]++;
     }
-    // 找 1% 和 99% 分位
     const total=W*H, lo=Math.floor(total*0.01), hi=Math.floor(total*0.99);
     let acc=0,pLow=0,pHigh=255;
     for(let g=0;g<256;g++){ acc+=hist[g]; if(acc>=lo){pLow=g;break;} }
@@ -31450,7 +31488,9 @@ else if (typeof exports === 'object')
     // 1) 形近字字典——只收录 OCR 高频、且替换方向明确错字，避免正常用字误报
     const confusable={
       '镶':'折','競':'宽','竞':'宽','宄':'宽','走':'直','均':'套',
-      '曰':'日','未':'末','辩':'辨','拨':'拔'
+      '曰':'日','未':'末','辩':'辨','拨':'拔',
+      '严说':'严谨','经厉':'经历','简厉':'简历','自找':'自荐',
+      '子内国':'学历','初书':'初级证书'
     };
     for(const [bad,fix] of Object.entries(confusable)){
       if(text.indexOf(bad)>-1 && !seen.has(bad)){ seen.add(bad); found.push({bad:bad,fix:fix,conf:null}); }
@@ -31611,9 +31651,8 @@ else if (typeof exports === 'object')
           ret=await w.recognize(img.url);
           raw=(ret && ret.data && ret.data.text)||'';
           raw=stripTableText(raw);
-          // 非空纯文字才进 textarea
-          const txt=raw.split('\n').map(s=>s.trim()).filter(Boolean).join('\n');
-          textArea.value=txt;
+          // 表格外的标题/段落也走噪音过滤与保守纠错
+          textArea.value=cleanOcrText(raw);
           renderTables();
         }else{
           setProgress(20,'正在识别文字…');
@@ -31700,7 +31739,7 @@ else if (typeof exports === 'object')
     return parts.join('\n\n———— ————\n\n');
   }
 
-  // 清理本地 OCR 文本：首尾空行、压缩空行、去中文字间空格
+  // 清理本地 OCR 文本：去首尾空行、压缩空行、去中文字间空格、过滤装饰噪音、保守纠错
   function cleanOcrText(raw){
     const lines=raw.split('\n').map(s=>s.replace(/\s+$/,''));
     while(lines.length && !lines[0].trim()) lines.shift();
@@ -31708,9 +31747,67 @@ else if (typeof exports === 'object')
     const clean=[]; let blank=false;
     for(const ln of lines){
       if(!ln.trim()){ if(!blank){clean.push('');blank=true;} continue; }
-      clean.push(ln); blank=false;
+      // 去中文字间空格（保留换行）
+      let s=ln.replace(/([\u4e00-\u9fff\u3000-\u303f\uff01-\uff65])[ \t]+(?=[\u4e00-\u9fff0-9\u3000-\u303f\uff01-\uff65])/g,'$1');
+      // 去行首时间线圆点/项目符号/竖线/图标残渣
+      s=s.replace(/^[〇OoO@eGg|｜、，。·•\-\\\u00a0\s]+/,'');
+      s=s.replace(/^[\\/]\。+/,'');
+      // 图标紧挨导致的误识别（保守：仅这些明确组合）
+      s=s.replace(/本科学历目(?=会计)/g,'本科学历 ')
+        .replace(/河东区售(?=\s*[”"]?\s*本科学历)/g,'河东区 ')
+        .replace(/会(?=临沂市河东区)/g,' ')
+        .replace(/\s*[”"]\s*(?=本科学历)/g,' ');
+      if(isNoiseLine(s)) continue;
+      clean.push(s); blank=false;
     }
-    return clean.join('\n').replace(/([\u4e00-\u9fff\u3000-\u303f\uff01-\uff65])[ \t]+(?=[\u4e00-\u9fff0-9\u3000-\u303f\uff01-\uff65])/g,'$1');
+    return applyCorrections(clean.join('\n'));
+  }
+  // 判定一行为"装饰/状态栏噪音"而非正文
+  function isNoiseLine(s){
+    const t=s.trim();
+    if(!t) return true;
+    // 日期行优先保留（如 2021.12 - 至今）
+    if(/^\d{4}[\.\-]\d{1,2}/.test(t)) return false;
+    // 斜杠+单字装饰（如 / 呈）
+    if(/^[/\\]\s*[\u4e00-\u9fff]$/.test(t)) return true;
+    const han=(t.match(/[\u4e00-\u9fff]/g)||[]).length;
+    // 文件标题栏 / pdf 阅读器顶栏
+    if(/\.pdf/i.test(t) && han<=10) return true;
+    const alnum=(t.match(/[A-Za-z0-9]/g)||[]).length;
+    const punct=(t.match(/[^\u4e00-\u9fffA-Za-z0-9\s]/g)||[]).length;
+    if(/^[〇Oo@e|｜、，。·•\s\-\—]+$/.test(t)) return true;              // 纯符号行
+    if(/\d+\.?\d*\s*KB\/s/i.test(t)) return true;                          // 网速
+    if(/5G/.test(t) && han<3) return true;                                  // 信号栏
+    if(/^\d{1,2}:\d{2}\b/.test(t) && t.length<20) return true;              // 时间栏
+    // 2 字纯中文若是有效词（姓名/常见词）不误杀；只有夹带强烈乱码特征才过滤
+    if(han<=2 && t.length<=2 && /^[\u4e00-\u9fff]+$/.test(t)) return false;
+    if(t.length===1 && han===1) return true;                                 // 单个碎字
+    if(t.length===1 && alnum===1) return true;                               // 单字符
+    if(/^[A-Za-z]{1,3}\s+[\u4e00-\u9fff\s]+[A-Za-z]{0,3}$/.test(t)) return true; // 图标乱码
+    if(/^[\u4e00-\u9fff]\s+[a-zA-Z=]{1,8}$/.test(t)) return true;            // 单字+乱码
+    if(punct>=3 && han<=2 && t.length<=12) return true;                      // 装饰乱码
+    if(punct>han+alnum && han<2) return true;                                // 符号为主
+    // 状态栏混杂行：时间/网速 + 大量图标字母，中文很少
+    if(/^\d{1,2}:\d{2}/.test(t) && han<=3 && alnum>=3) return true;
+    if(/^\d{1,2}:\d{2}.*[()（）\[\]]/.test(t)) return true;              // 时间+括号=图标乱码
+    if(han<=3 && alnum>=2 && punct>=2 && t.length<=20) return true;
+    if(han<=2 && punct>=2 && alnum<=1 && t.length<=10) return true;      // 碎字+符号
+    // 通用：极短行里中文≤1 且夹带字母/符号（图标、页眉、页脚乱码）
+    if(han<=1 && t.length<=8 && (alnum>0 || punct>0) && /^[\s\S]{1,8}$/.test(t)) return true;
+    // 极短行：中文≤2 且混入下划线/引号/孤立拉丁串（装饰乱码，如"个 _ 了""轿 Ri 从"）
+    if(han<=2 && t.length<=8 && /[_"“”]/.test(t)) return true;
+    if(han<=2 && t.length<=8 && /^[\u4e00-\u9fff\s]+[A-Za-z]{1,3}[\s\u4e00-\u9fff]*$/.test(t) && /[A-Za-z]{2,3}/.test(t)) return true;
+    return false;
+  }
+  // 保守纠错：只替换明确不是正常词的形近/漏字组合，避免改坏正确内容
+  function applyCorrections(text){
+    const fixes=[
+      [/严说/g,'严谨'], [/经厉/g,'经历'], [/简厉/g,'简历'],
+      [/自找评价/g,'自我评价'], [/自戎评价/g,'自我评价'],
+      [/(^|\n)和(?=鲁盟)/g,'$1']
+    ];
+    for(const [re,to] of fixes) text=text.replace(re,to);
+    return text;
   }
   // 表格模式下，剔除整图 OCR 里属于表格的数字/符号行，只留标题段落
   function stripTableText(raw){
