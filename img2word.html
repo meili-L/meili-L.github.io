@@ -31338,10 +31338,12 @@ else if (typeof exports === 'object')
     ctx.putImageData(im,0,0);
   }
 
-  // ---- 表格线检测 ----
-  // 表格检测
-  // 思路：用"贯穿竖线的纵向覆盖区间"把不同表格分开（不同表格的竖线 y 范围不重叠），
-  // 再在每个表格自己的 y 范围内用局部阈值抓全部竖线（含只覆盖部分行的内部分隔线）。
+  // ---- 表格线检测：基于投影的网格检测 ----
+  // 核心思路（支持分段竖线/合并单元格/复杂表格）：
+  //  1) 先找横线：某行出现「足够长的连续黑段」→ 表格横线
+  //  2) 逐行带找竖线：在每对相邻横线之间，某列黑像素占比高 → 该行带内的竖线
+  //     （文字的竖笔不会在每个行带都出现，据此排除误判）
+  //  3) 把各行带的竖线按 x 对齐合并 → 全局列线（含只出现在个别行的小格线）
   function detectTables(canvas){
     const W=canvas.width,H=canvas.height;
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -31353,98 +31355,97 @@ else if (typeof exports === 'object')
       for(const v of arr){ if(out.length&&v-out[out.length-1][1]<=gap) out[out.length-1][1]=v; else out.push([v,v]); }
       return out.map(g=>Math.round((g[0]+g[1])/2));
     };
-    // 1) 全部横线
+    // 1) 横线：最长连续黑段 >= 宽度 40%
     const hCand=[];
     for(let y=0;y<H;y++){
       let best=0,cur=0;
       for(let x=0;x<W;x++){ if(dark(x,y)){cur++;if(cur>best)best=cur;} else cur=0; }
-      if(best>=W*0.45) hCand.push(y);
+      if(best>=W*0.40) hCand.push(y);
     }
-    const allH=merge(hCand,2);
-    if(allH.length<2) return [];
-    // 2) 主竖线（贯穿高度≥18%，记录覆盖区间）—— 用于区分不同表格
-    const mainV=[];
-    for(let x=0;x<W;x++){
-      let best=0,cur=0,bs=0,cs=0;
-      for(let y=0;y<H;y++){
-        if(dark(x,y)){ if(cur===0)cs=y; cur++; if(cur>best){best=cur;bs=cs;} }
-        else cur=0;
+    const ys=merge(hCand,3);
+    if(ys.length<2) return [];
+    // 2) 逐行带找竖线——每行带用自己实际的竖线切分（支持合并单元格：
+    //    某几列只在部分行出现，其余行该处是一整个大格）
+    const rowXs=[]; // 每个行带自己的竖线数组
+    const allX=[];
+    for(let i=0;i<ys.length-1;i++){
+      const y0=ys[i]+3, y1=ys[i+1]-3;
+      if(y1-y0<8){ rowXs.push(null); continue; }
+      const bandH=y1-y0+1;
+      const xCand=[];
+      for(let x=0;x<W;x++){
+        let cnt=0;
+        for(let y=y0;y<=y1;y++) if(dark(x,y)) cnt++;
+        if(cnt/bandH>=0.60) xCand.push(x);
       }
-      if(best>=H*0.18) mainV.push({x,start:bs,end:bs+best-1});
+      let xs=merge(xCand,3);
+      // 过滤过窄间隔（文字竖笔残留）
+      const gx=[];
+      for(const x of xs){ if(!gx.length || x-gx[gx.length-1]>=8) gx.push(x); }
+      if(gx.length>=2){ rowXs.push(gx); gx.forEach(x=>allX.push(x)); }
+      else rowXs.push(null);
     }
-    mainV.sort((a,b)=>a.x-b.x);
-    // 合并相邻 x
-    const mv=[];
-    for(const v of mainV){
-      const last=mv[mv.length-1];
-      if(last && v.x-last.x<=3){ last.start=Math.min(last.start,v.start); last.end=Math.max(last.end,v.end); last.x=Math.round((last.x+v.x)/2); }
-      else mv.push({x:v.x,start:v.start,end:v.end});
-    }
-    // 3) 按竖线 y 区间聚类成表格组
-    const used=new Set(), groups=[];
-    mv.forEach((v,i)=>{
-      if(used.has(i)) return;
-      const g=[v]; used.add(i); let changed=true;
-      while(changed){ changed=false; mv.forEach((w,j)=>{
-        if(used.has(j)) return;
-        if(g.some(q=>Math.max(q.start,w.start)<=Math.min(q.end,w.end)+5)){ g.push(w); used.add(j); changed=true; }
-      }); }
-      if(g.length>=2) groups.push(g);
-    });
-    // 4) 每组表格：确定 y 范围，用局部阈值抓全部竖线
-    const tables=[];
-    for(const g of groups){
-      const top=Math.min(...g.map(v=>v.start)), bottom=Math.max(...g.map(v=>v.end));
-      const tH=bottom-top;
-      if(tH<40) continue;
-      const ys=allH.filter(y=>y>=top-6 && y<=bottom+6);
-      if(ys.length<2) continue;
-      // 横向跨度：最长横线的左右端
-      let spanL=W,spanR=0;
-      for(const y of ys){
-        let f=-1,l=-1;
-        for(let x=0;x<W;x++) if(dark(x,y)){ if(f<0)f=x; l=x; }
-        if(f>=0 && l-f>spanR-spanL){ spanL=f; spanR=l; }
-      }
-      // 局部竖线：占表格高度 >= 40%
-      const vCand=[];
-      for(let x=spanL;x<=spanR;x++){
-        let cnt=0; for(let y=top;y<=bottom;y++) if(dark(x,y)) cnt++;
-        if(cnt/tH>=0.4) vCand.push(x);
-      }
-      const xs=merge(vCand,3);
-      if(xs.length>=2) tables.push({ys,xs,canvas,top,bottom});
-    }
-    return tables.sort((a,b)=>a.top-b.top);
+    if(!allX.length) return [];
+    const globalXs=merge(allX,4);
+    if(globalXs.length<2) return [];
+    const nRows=ys.length-1;
+    const nCols=globalXs.length-1;
+    if(nRows<2 || nCols<2) return [];
+    return [{ys, xs:globalXs, rowXs, canvas, top:ys[0], bottom:ys[ys.length-1]}];
   }
 
-  // 逐格识别：把表格切成单元格，每格单独 OCR
+  // 逐格识别：每个行带用它自己的竖线切分（支持合并单元格），再补齐成规则矩阵
   async function recognizeTable(t, worker, totalCells, counter){
-    const {ys,xs}=t;
-    const matrix=[];
+    const {ys,xs,rowXs}=t;
+    try{ await worker.setParameters({tessedit_pageseg_mode:'6'}); }catch(e){}
+    // 先算出补齐后的最大列数
+    let maxCols=xs.length-1;
+    const bands=[];
     for(let r=0;r<ys.length-1;r++){
+      const rxs=(rowXs && rowXs[r] && rowXs[r].length>=2)?rowXs[r]:xs;
+      bands.push(rxs);
+      if(rxs.length-1>maxCols) maxCols=rxs.length-1;
+    }
+    const matrix=[];
+    for(let r=0;r<bands.length;r++){
+      const rxs=bands[r];
       const row=[];
-      for(let c=0;c<xs.length-1;c++){
+      for(let c=0;c<rxs.length-1;c++){
         counter.n++;
-        setProgress(22+Math.round(counter.n/totalCells*70),'识别表格 '+(r+1)+'-'+(c+1)+'…');
-        const x0=xs[c]+2, x1=xs[c+1]-2, y0=ys[r]+2, y1=ys[r+1]-2;
+        setProgress(22+Math.round(Math.min(counter.n,totalCells)/totalCells*70),'识别表格 '+(r+1)+'-'+(c+1)+'…');
+        const x0=rxs[c]+2, x1=rxs[c+1]-2, y0=ys[r]+2, y1=ys[r+1]-2;
         const cw=x1-x0, ch=y1-y0;
         let cellText='';
         if(cw>4 && ch>4){
           const cellCanvas=document.createElement('canvas');
-          // 放大 3 倍提升小字识别
-          cellCanvas.width=cw*3; cellCanvas.height=ch*3;
+          const scale=3, pad=20;
+          cellCanvas.width=cw*scale+pad*2; cellCanvas.height=ch*scale+pad*2;
           const cc=cellCanvas.getContext('2d');
           cc.fillStyle='#fff'; cc.fillRect(0,0,cellCanvas.width,cellCanvas.height);
-          cc.drawImage(t.canvas,x0,y0,cw,ch,0,0,cellCanvas.width,cellCanvas.height);
+          cc.drawImage(t.canvas,x0,y0,cw,ch,pad,pad,cw*scale,ch*scale);
           try{
             const ret=await worker.recognize(cellCanvas);
-            cellText=(ret.data.text||'').trim();
+            cellText=cleanOcrText((ret.data.text||''));
           }catch(e){}
         }
         row.push(cellText);
       }
+      // 补齐到 maxCols（合并单元格的空格留空）
+      while(row.length<maxCols) row.push('');
       matrix.push(row);
+    }
+    try{ await worker.setParameters({tessedit_pageseg_mode:'3'}); }catch(e){}
+    // 修剪全空列（合并单元格简化后右侧可能出现整列空白）
+    if(matrix.length){
+      const cols=matrix[0].length;
+      let keep=cols;
+      while(keep>2){
+        let has=false;
+        for(const row of matrix){ if((row[keep-1]||'').trim()){ has=true; break; } }
+        if(has) break;
+        keep--;
+      }
+      if(keep<cols) matrix.forEach(row=>row.length=keep);
     }
     return matrix;
   }
@@ -31620,9 +31621,10 @@ else if (typeof exports === 'object')
     let ret=null, raw='', usedAI=false, usedTable=false;
     try{
       if(mode==='pdf'){
-        // PDF 模式：逐页渲染 → OCR → 合并
+        // PDF 模式：逐页渲染 → OCR → 合并（表格走 tableData 真表格）
         raw=await recognizePdf();
         textArea.value=cleanOcrText(raw);
+        if(tableData.length){ renderTables(); usedTable=true; }
         setProgress(96,'整理文档…');
       }else{
       const img=await prepare(objectUrl);
@@ -31672,7 +31674,12 @@ else if (typeof exports === 'object')
         recognized=true;
         const wordCount=(textArea.value.replace(/\s/g,'').length)+tableData.reduce((n,m)=>n+m.reduce((a,r)=>a+r.reduce((b,c)=>b+c.replace(/\s/g,'').length,0),0),0);
         count.textContent=wordCount+' 字';
-        if(mode==='pdf'){
+        if(mode==='pdf' && usedTable){
+          showMsg('ok','✓ PDF 识别完成，检测到 '+tableData.length+' 个表格，已还原成可编辑表格');
+          suspects.classList.remove('show');
+          hintText.textContent='表格里的每个格子都能直接点开修改；下载时 Word 里也是真正的表格。';
+          document.querySelector('.compare').style.display='none';
+        }else if(mode==='pdf'){
           showMsg('ok','✓ '+pdfDoc.numPages+' 页 PDF 识别完成，文字已合并，可修改后下载');
           suspects.classList.remove('show');
           hintText.textContent='每页之间用分隔线标注，可自由删改后再下载 Word。';
@@ -31716,7 +31723,7 @@ else if (typeof exports === 'object')
       const ctx=c.getContext('2d',{willReadFrequently:true});
       ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height);
       await page.render({canvasContext:ctx,viewport}).promise;
-      // 复用表格检测：PDF 页里有表格就逐格识别
+      // 表格检测：有表格就逐格识别成真表格（放进 tableData），正文只取表格外的标题/说明
       let pageText='';
       let tables=[];
       try{ tables=detectTables(c); }catch(e){}
@@ -31725,18 +31732,43 @@ else if (typeof exports === 'object')
         const counter={n:0};
         for(const t of tables){
           const matrix=await recognizeTable(t,w,totalCells,counter);
-          pageText+=matrix.map(row=>row.map(cell=>cell||'').join('\t')).join('\n')+'\n';
+          tableData.push(matrix);
         }
+        // 只取表格区域之外的文字（标题等），避免与表格内容重复
+        const ret=await w.recognize(c);
+        pageText=extractOutsideTable(ret,tables);
+      }else{
+        // 无表格：整页 OCR
+        const ret=await w.recognize(c);
+        pageText=cleanOcrText((ret&&ret.data&&ret.data.text)||'');
       }
-      const ret=await w.recognize(c);
-      let txt=(ret&&ret.data&&ret.data.text)||'';
-      txt=cleanOcrText(txt);
-      if(txt) pageText=(pageText?pageText+'\n':'')+txt;
-      parts.push('【第 '+i+' 页】\n'+(pageText.trim()||'（本页未识别到文字）'));
+      parts.push('【第 '+i+' 页】\n'+(pageText.trim()||'（本页为表格，内容见下方可编辑表格）'));
       const dot=pageDots.querySelector('[data-p="'+i+'"]');
       if(dot) dot.classList.add('done');
     }
     return parts.join('\n\n———— ————\n\n');
+  }
+  // 从整页 OCR 结果里剔除表格区域，只保留标题/页脚等外部文字
+  function extractOutsideTable(ret,tables){
+    const words=(ret&&ret.data&&ret.data.words)||[];
+    if(!words.length) return '';
+    const ranges=tables.map(t=>[t.top,t.bottom]);
+    const rows=[];
+    for(const w of words){
+      if(!w.bbox) continue;
+      const y0=w.bbox.y0,y1=w.bbox.y1;
+      if(ranges.some(([a,b])=>y0>=a-6 && y1<=b+6)) continue; // 表格内，跳过
+      rows.push({y0,text:w.text||''});
+    }
+    if(!rows.length) return '';
+    rows.sort((a,b)=>a.y0-b.y0);
+    const lines=[]; let cur=[],curY=-1;
+    for(const r of rows){
+      if(curY<0 || Math.abs(r.y0-curY)<10){ cur.push(r.text); if(curY<0)curY=r.y0; }
+      else{ lines.push(cur.join('')); cur=[r.text]; curY=r.y0; }
+    }
+    if(cur.length) lines.push(cur.join(''));
+    return cleanOcrText(lines.join('\n'));
   }
 
   // 清理本地 OCR 文本：去首尾空行、压缩空行、去中文字间空格、过滤装饰噪音、保守纠错
