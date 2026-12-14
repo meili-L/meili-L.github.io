@@ -1,204 +1,637 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>外呼助手</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📞</text></svg>">
+<title>外呼助手 · 在线演示</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root {
+  --bg:#0f1420; --panel:#1a2130; --panel2:#222c40; --line:#2e3b54;
+  --text:#e8edf6; --muted:#8b97ad; --primary:#4f8cff; --success:#2ecb8b;
+  --warn:#f5a623; --danger:#ff5c6c;
+}
+body {
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg); color:var(--text); font-size:14px; line-height:1.5;
+  padding-bottom:40px;
+}
+.wrap { max-width:520px; margin:0 auto; padding:0 16px; }
+
+/* 顶部 */
+.hero {
+  background:linear-gradient(150deg,#1b2c4d,#16223a 60%,#121a2b);
+  padding:28px 20px 24px; border-bottom:1px solid var(--line);
+  position:relative; overflow:hidden;
+}
+.hero::after{
+  content:""; position:absolute; right:-40px; top:-40px; width:180px; height:180px;
+  background:radial-gradient(circle,rgba(79,140,255,.25),transparent 70%);
+}
+.demo-badge{
+  display:inline-flex; align-items:center; gap:6px; font-size:11px;
+  padding:4px 10px; border-radius:12px; background:rgba(245,166,35,.15);
+  color:var(--warn); border:1px solid rgba(245,166,35,.35); margin-bottom:14px;
+}
+.demo-badge .pulse{width:6px;height:6px;border-radius:50%;background:var(--warn);animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.hero h1{font-size:24px;font-weight:800;letter-spacing:.5px;}
+.hero p{color:var(--muted);font-size:13px;margin-top:8px;line-height:1.7;}
+.hero .keys{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;}
+.hero .key{font-size:11px;padding:5px 10px;background:rgba(255,255,255,.06);border-radius:8px;color:#b9c6dd;}
+
+/* 提示条 */
+.notice{
+  margin:16px 0; padding:12px 14px; border-radius:10px; font-size:12px; line-height:1.7;
+  background:rgba(79,140,255,.1); border:1px solid rgba(79,140,255,.3); color:#a9c7ff;
+}
+.notice b{color:#cfe0ff;}
+
+/* 卡片 */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden;}
+.card-h{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);}
+.card-h h2{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;}
+.card-h .tag{font-size:11px;color:var(--muted);}
+.card-b{padding:14px 16px;}
+
+/* 连接示意 */
+.conn{
+  display:flex;align-items:center;justify-content:center;gap:12px;padding:18px 0;
+}
+.dev{
+  width:66px;text-align:center;
+}
+.dev .icon{
+  width:56px;height:56px;margin:0 auto 6px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;font-size:26px;
+  background:var(--panel2);border:1px solid var(--line);
+}
+.dev.on .icon{border-color:var(--success);box-shadow:0 0 18px rgba(46,203,139,.25);}
+.dev .lbl{font-size:11px;color:var(--muted);}
+.dev .st{font-size:10px;color:var(--success);margin-top:2px;}
+.wave{flex:1;display:flex;align-items:center;justify-content:center;gap:3px;height:40px;}
+.wave i{width:3px;background:var(--primary);border-radius:3px;animation:wave 1s ease-in-out infinite;}
+.wave i:nth-child(1){height:12px;animation-delay:0s}
+.wave i:nth-child(2){height:22px;animation-delay:.1s}
+.wave i:nth-child(3){height:32px;animation-delay:.2s}
+.wave i:nth-child(4){height:22px;animation-delay:.3s}
+.wave i:nth-child(5){height:12px;animation-delay:.4s}
+@keyframes wave{0%,100%{transform:scaleY(.6)}50%{transform:scaleY(1.3)}}
+
+/* 号码列表 */
+.num-row{
+  display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);
+}
+.num-row:last-child{border-bottom:none;}
+.num-idx{width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);}
+.num-main{flex:1;min-width:0;}
+.num-name{font-size:13px;font-weight:600;}
+.num-phone{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;}
+.num-type{font-size:10px;padding:3px 8px;border-radius:10px;white-space:nowrap;}
+.t-notice{background:rgba(79,140,255,.15);color:#8fb5ff;}
+.t-callback{background:rgba(46,203,139,.15);color:var(--success);}
+.t-marketing{background:rgba(245,166,35,.15);color:var(--warn);}
+.num-state{font-size:11px;min-width:56px;text-align:right;color:var(--muted);}
+.num-state.active{color:var(--primary);font-weight:700;}
+.num-state.ok{color:var(--success);font-weight:700;}
+.num-state.miss{color:var(--warn);}
+
+/* 当前通话大卡片 */
+.callcard{
+  background:linear-gradient(135deg,#1d2b47,#182238);border:1px solid var(--primary);
+  border-radius:14px;padding:20px;margin-bottom:14px;text-align:center;
+  transition:all .3s;box-shadow:0 0 0 rgba(79,140,255,0);
+}
+.callcard.idle{border-color:var(--line);box-shadow:none;background:var(--panel);}
+.callcard.answered{border-color:var(--success);box-shadow:0 0 24px rgba(46,203,139,.15);}
+.cc-ring{width:72px;height:72px;margin:0 auto 14px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:32px;position:relative;}
+.callcard:not(.idle) .cc-ring::before{
+  content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--primary);animation:ring 1.4s ease-out infinite;
+}
+.callcard.answered .cc-ring::before{border-color:var(--success);}
+@keyframes ring{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.25);opacity:0}}
+.cc-name{font-size:18px;font-weight:700;}
+.cc-phone{font-size:14px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums;}
+.cc-status{display:inline-block;margin-top:12px;font-size:12px;padding:6px 14px;border-radius:14px;background:rgba(79,140,255,.18);color:#9dc0ff;}
+.callcard.answered .cc-status{background:rgba(46,203,139,.18);color:var(--success);}
+.callcard.idle .cc-status{background:var(--panel2);color:var(--muted);}
+
+/* 录音播放条 */
+.recording{display:none;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;background:rgba(46,203,139,.1);border:1px solid rgba(46,203,139,.3);border-radius:10px;}
+.recording.show{display:flex;}
+.recording .eq{display:flex;gap:2px;align-items:center;height:18px;}
+.recording .eq i{width:2px;background:var(--success);border-radius:2px;animation:eq .7s ease-in-out infinite alternate;}
+.recording .eq i:nth-child(1){height:8px}
+.recording .eq i:nth-child(2){height:16px;animation-delay:.1s}
+.recording .eq i:nth-child(3){height:11px;animation-delay:.2s}
+.recording .eq i:nth-child(4){height:18px;animation-delay:.3s}
+.recording .eq i:nth-child(5){height:9px;animation-delay:.4s}
+@keyframes eq{from{transform:scaleY(.5)}to{transform:scaleY(1.2)}}
+.recording .txt{font-size:12px;color:var(--success);flex:1;text-align:left;}
+
+/* 话术提示 */
+.tip{display:none;margin-top:12px;padding:12px;background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.3);border-radius:10px;text-align:left;font-size:12px;line-height:1.7;color:#ffd591;}
+.tip.show{display:block;}
+.tip b{color:var(--warn);}
+
+/* 统计 */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 6px;text-align:center;}
+.stat .v{font-size:20px;font-weight:800;}
+.stat .l{font-size:10px;color:var(--muted);margin-top:2px;}
+.stat .v.ok{color:var(--success)} .stat .v.miss{color:var(--warn)} .stat .v.pri{color:var(--primary)}
+
+/* 进度 */
+.prog{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin:12px 0;}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--success));transition:width .4s;border-radius:3px;}
+
+/* 按钮 */
+.btn{
+  border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:700;color:#fff;
+  width:100%;cursor:pointer;transition:transform .08s,filter .15s;
+}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45}
+.btn-primary{background:linear-gradient(135deg,#4f8cff,#6f5cff);box-shadow:0 6px 20px rgba(79,140,255,.3);}
+.btn-ghost{background:var(--panel2);border:1px solid var(--line);color:var(--text);margin-top:10px;}
+.btn-danger{background:var(--danger);}
+.btn-row{display:flex;gap:10px;}
+.btn-row .btn{margin-top:0;}
+
+/* 日志 */
+.logbox{background:#0b1019;border-radius:10px;padding:12px;font-family:"SF Mono",Consolas,monospace;font-size:11px;line-height:1.9;height:150px;overflow-y:auto;}
+.log-line{color:var(--muted);word-break:break-all;}
+.log-line .t{color:#45546b;margin-right:6px;}
+.log-line.ok{color:var(--success)} .log-line.warn{color:var(--warn)}
+.log-line.info{color:#8fb5ff} .log-line.err{color:var(--danger)}
+
+/* 结果 */
+.result-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px;}
+.result-row:last-child{border-bottom:none;}
+.result-row .r-name{flex:1;}
+.result-row .r-res{font-size:11px;padding:2px 8px;border-radius:10px;}
+.r-ok{background:rgba(46,203,139,.15);color:var(--success)}
+.r-miss{background:rgba(245,166,35,.15);color:var(--warn)}
+.empty{color:var(--muted);text-align:center;padding:20px;font-size:12px;}
+
+/* 底部说明 */
+.foot{margin:20px 0 0;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;}
+.foot h3{font-size:13px;margin-bottom:12px;color:#cfe0ff;}
+.foot ol{padding-left:18px;font-size:12px;color:var(--muted);line-height:2;}
+.foot .hl{color:var(--warn);}
+.foot .dl{margin-top:14px;padding:12px;background:rgba(46,203,139,.08);border:1px solid rgba(46,203,139,.25);border-radius:10px;font-size:12px;color:#a8e6cd;line-height:1.7;}
+
+/* 意向弹窗 */
+.modal-mask{position:fixed;inset:0;z-index:100;background:rgba(6,10,18,.8);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal-mask[hidden]{display:none}
+.modal{width:100%;max-width:420px;max-height:90vh;overflow-y:auto;background:var(--panel);border:1px solid var(--primary);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:modalIn .2s}
+@keyframes modalIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-head{padding:20px;border-bottom:1px solid var(--line)}
+.modal-head h2{font-size:18px;color:var(--primary)}
+.modal-head p{color:var(--muted);font-size:13px;margin-top:6px}
+.modal-body{padding:18px 20px 22px}
+.hint-modal{font-size:13px;color:#c7d3e8;line-height:1.7;margin-bottom:16px}
+.intention-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.intention-btn{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:14px;border-radius:10px;cursor:pointer;text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+.ib-icon{font-size:20px}.ib-label{font-size:14px;font-weight:700}.ib-sub{font-size:11px;color:var(--muted)}
+.intention-btn.i-agree{border-color:rgba(46,203,139,.4)}.intention-btn.i-warm{border-color:rgba(245,166,35,.4)}
+.intention-btn.i-cold{border-color:rgba(79,140,255,.4)}.intention-btn.i-reject{border-color:rgba(255,92,108,.4)}
+.intention-btn:active{transform:scale(.96)}
+.intent-tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px}
+.intent-agree{background:rgba(46,203,139,.18);color:var(--success)}
+.intent-warm{background:rgba(245,166,35,.18);color:var(--warn)}
+.intent-cold{background:rgba(79,140,255,.18);color:#8fb5ff}
+.intent-reject{background:rgba(139,151,173,.15);color:var(--muted)}
+/* 导入区 */
+.import-area .btn{margin-top:0}
+.file-info{margin-top:12px;font-size:13px;color:var(--primary);font-weight:700}
+.import-hint{margin-top:6px;font-size:11px;color:var(--muted);line-height:1.6}
+</style>
+<script src="xlsx.full.min.js"></script>
 </head>
 <body>
-  <div class="app">
-    <!-- 顶栏 -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="logo">📞</div>
-        <div>
-          <h1>外呼助手</h1>
-          <p class="subtitle">Excel 批量拨打 · 通话检测 · 录音播报</p>
-        </div>
-      </div>
-      <div class="conn-status" id="connBox">
-        <span class="dot"></span>
-        <span id="connText">检测中...</span>
-      </div>
-    </header>
 
-    <div class="main">
-      <!-- 左侧：控制区 -->
-      <aside class="sidebar">
-        <section class="card">
-          <h2 class="card-title">① 连接手机</h2>
-          <div class="step-body">
-            <div class="hint">用 USB 数据线连接安卓手机，并开启「开发者选项 → USB 调试」。</div>
-            <button class="btn btn-ghost" id="btnCheck">🔄 重新检测设备</button>
-            <div id="deviceList" class="device-list"></div>
-          </div>
-        </section>
-
-        <section class="card">
-          <h2 class="card-title">② 导入号码表格</h2>
-          <div class="step-body">
-            <button class="btn btn-primary" id="btnImport">📁 选择 Excel 文件</button>
-            <div id="fileInfo" class="file-info">未导入</div>
-          </div>
-        </section>
-
-        <section class="card">
-          <h2 class="card-title">③ 外呼设置</h2>
-          <div class="step-body form">
-            <label class="field">
-              <span>拨号方式</span>
-              <select id="dialMode">
-                <option value="dialpad">拨号盘自动按拨打键（推荐）</option>
-                <option value="direct">直接拨打</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>未接判定（秒）</span>
-              <input type="number" id="ringTimeout" value="25" min="5" max="120">
-            </label>
-            <label class="field">
-              <span>每通间隔（秒）</span>
-              <input type="number" id="postGap" value="3" min="0" max="60">
-            </label>
-            <label class="field">
-              <span>每日上限（防封卡）</span>
-              <input type="number" id="maxPerDay" value="200" min="1" max="1000">
-            </label>
-            <label class="check">
-              <input type="checkbox" id="autoHangup" checked>
-              <span>结束后自动挂断</span>
-            </label>
-          </div>
-        </section>
-
-        <section class="card">
-          <h2 class="card-title">④ 接通后播报录音</h2>
-          <div class="step-body">
-            <label class="check">
-              <input type="checkbox" id="playRecording">
-              <span>接通后播放固定录音（通知/回访）</span>
-            </label>
-            <button class="btn btn-ghost" id="btnPickAudio">🎵 选择录音文件</button>
-            <div id="audioInfo" class="file-info">未选择录音</div>
-            <div class="hint small">营销类号码接通后会在右侧显示话术提示，由你人工对话。</div>
-          </div>
-        </section>
-
-        <div class="action-bar">
-          <button class="btn btn-success btn-lg" id="btnStart">▶ 开始外呼</button>
-          <button class="btn btn-warn btn-lg" id="btnPause" disabled>⏸ 暂停</button>
-          <button class="btn btn-danger btn-lg" id="btnStop" disabled>⏹ 停止</button>
-        </div>
-      </aside>
-
-      <!-- 右侧：工作区 -->
-      <main class="workspace">
-        <!-- 状态条 -->
-        <div class="statusbar">
-          <div class="stat">
-            <span class="stat-label">进度</span>
-            <span class="stat-value" id="statProgress">0 / 0</span>
-          </div>
-          <div class="stat">
-            <span class="stat-label">已接通</span>
-            <span class="stat-value ok" id="statAnswered">0</span>
-          </div>
-          <div class="stat">
-            <span class="stat-label">未接听</span>
-            <span class="stat-value muted" id="statMissed">0</span>
-          </div>
-          <div class="stat">
-            <span class="stat-label">同意办理</span>
-            <span class="stat-value ok" id="statAgree">0</span>
-          </div>
-          <div class="stat">
-            <span class="stat-label">当前状态</span>
-            <span class="stat-value" id="statState">空闲</span>
-          </div>
-          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-        </div>
-
-        <!-- 当前通话卡片 -->
-        <div class="current-call" id="currentCall">
-          <div class="cc-avatar">📞</div>
-          <div class="cc-info">
-            <div class="cc-name" id="ccName">等待开始</div>
-            <div class="cc-phone" id="ccPhone">—</div>
-          </div>
-          <div class="cc-status" id="ccStatus">就绪</div>
-        </div>
-
-        <!-- 提示区 -->
-        <div class="tip-box" id="tipBox" hidden></div>
-
-        <!-- 实时日志 -->
-        <section class="panel">
-          <div class="panel-head">
-            <h2>实时日志</h2>
-            <button class="btn btn-mini" id="btnClearLog">清空</button>
-          </div>
-          <div class="logbox" id="logBox">
-            <div class="log-line info">欢迎使用外呼助手。请依次完成左侧 ①-④ 步骤。</div>
-          </div>
-        </section>
-
-        <!-- 结果表格 -->
-        <section class="panel">
-          <div class="panel-head">
-            <h2>外呼结果 <span class="badge" id="resultCount">0</span></h2>
-            <div>
-              <button class="btn btn-mini" id="btnFilterAgree">✅ 只看同意</button>
-              <button class="btn btn-mini btn-filter-on" id="btnExportAgree">📥 导出同意名单</button>
-              <button class="btn btn-mini" id="btnExport">📥 全部 CSV</button>
-              <button class="btn btn-mini btn-danger-ghost" id="btnClearResult">清空结果</button>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table class="result-table">
-              <thead>
-                <tr><th>时间</th><th>姓名</th><th>号码</th><th>类型</th><th>结果</th><th>意向</th><th>时长</th></tr>
-              </thead>
-              <tbody id="resultBody">
-                <tr class="empty-row"><td colspan="7">暂无外呼记录</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
+<div class="hero">
+  <div class="wrap">
+    <span class="demo-badge"><span class="pulse"></span>在线演示版 · 模拟数据</span>
+    <h1>📞 外呼助手</h1>
+    <p>Excel 批量拨打 · 自动检测接通 · 录音播报 · 结果记录<br>下面是完整功能流程演示，点「开始演示」即可体验。</p>
+    <div class="keys">
+      <span class="key">✱ 无需企业资质</span>
+      <span class="key">✱ 用自己的手机卡</span>
+      <span class="key">✱ 防封卡间隔</span>
     </div>
   </div>
+</div>
 
-  <!-- 意向登记弹窗（营销通话后） -->
-  <div class="modal-mask" id="intentionModal" hidden>
-    <div class="modal">
-      <div class="modal-head">
-        <h2>📝 登记客户意向</h2>
-        <p id="intentionWho">—</p>
+<!-- 意向登记弹窗 -->
+<div class="modal-mask" id="intentionModal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2>📝 登记客户意向</h2>
+      <p id="intentionWho">—</p>
+    </div>
+    <div class="modal-body">
+      <div class="hint-modal">客户已挂断。选一个意向后自动继续拨打下一个号码。</div>
+      <div class="intention-grid">
+        <button class="intention-btn i-agree" data-value="同意办理"><span class="ib-icon">✅</span><span class="ib-label">同意办理</span><span class="ib-sub">强意向 · 优先跟进</span></button>
+        <button class="intention-btn i-warm" data-value="有意向待跟进"><span class="ib-icon">🟡</span><span class="ib-label">有意向</span><span class="ib-sub">需再联系</span></button>
+        <button class="intention-btn i-cold" data-value="考虑中"><span class="ib-icon">💭</span><span class="ib-label">考虑中</span><span class="ib-sub">择机回访</span></button>
+        <button class="intention-btn i-reject" data-value="拒绝"><span class="ib-icon">❌</span><span class="ib-label">拒绝</span><span class="ib-sub">无需跟进</span></button>
       </div>
-      <div class="modal-body">
-        <div class="hint-modal">客户已挂断。这个客户是什么态度？选一个后自动继续拨打下一个。</div>
-        <div class="intention-grid">
-          <button class="intention-btn i-agree" data-value="同意办理">
-            <span class="ib-icon">✅</span><span class="ib-label">同意办理</span><span class="ib-sub">强意向 · 优先跟进</span>
-          </button>
-          <button class="intention-btn i-warm" data-value="有意向待跟进">
-            <span class="ib-icon">🟡</span><span class="ib-label">有意向</span><span class="ib-sub">需再联系</span>
-          </button>
-          <button class="intention-btn i-cold" data-value="考虑中">
-            <span class="ib-icon">💭</span><span class="ib-label">考虑中</span><span class="ib-sub">择机回访</span>
-          </button>
-          <button class="intention-btn i-reject" data-value="拒绝">
-            <span class="ib-icon">❌</span><span class="ib-label">拒绝</span><span class="ib-sub">无需跟进</span>
-          </button>
+      <button class="btn btn-ghost" id="btnSkipIntention" style="margin-top:12px">跳过登记</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="notice">
+    <b>说明：</b>此页是<b>手机上的交互演示</b>，用于预览界面和流程。真实拨号需在电脑安装软件 + USB 连接安卓手机（网页无法静默拨号）。
+  </div>
+
+  <!-- 连接状态 -->
+  <div class="card">
+    <div class="card-h"><h2>🔌 设备连接</h2><span class="tag" id="connTag">已就绪</span></div>
+    <div class="card-b">
+      <div class="conn">
+        <div class="dev on">
+          <div class="icon">💻</div>
+          <div class="lbl">电脑 + 软件</div>
+          <div class="st">● 在线</div>
         </div>
-        <textarea id="intentionNote" class="intention-note" placeholder="补充说明（可选）：如客户要求的套餐、办理时间等"></textarea>
-        <button class="btn btn-ghost" id="btnSkipIntention" style="margin-top:10px">跳过登记</button>
+        <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="dev on">
+          <div class="icon">📱</div>
+          <div class="lbl">安卓手机</div>
+          <div class="st">● USB 已连接</div>
+        </div>
       </div>
     </div>
   </div>
 
-  <audio id="recordAudio"></audio>
-  <script src="renderer.js"></script>
+  <!-- 当前通话 -->
+  <div class="callcard idle" id="callcard">
+    <div class="cc-ring" id="ccRing">📞</div>
+    <div class="cc-name" id="ccName">等待开始</div>
+    <div class="cc-phone" id="ccPhone">点击下方按钮开始演示</div>
+    <div class="cc-status" id="ccStatus">空闲</div>
+    <div class="recording" id="recording">
+      <div class="eq"><i></i><i></i><i></i><i></i><i></i></div>
+      <span class="txt">▶ 正在播放固定录音…</span>
+    </div>
+    <div class="tip" id="tip"><b>营销话术提示：</b>客户已接通，请按话术人工沟通，结束后记录意向。</div>
+  </div>
+
+  <!-- 控制按钮 -->
+  <button class="btn btn-primary" id="btnStart">▶ 开始演示外呼</button>
+  <div class="btn-row">
+    <button class="btn btn-ghost" id="btnPause" disabled>⏸ 暂停</button>
+    <button class="btn btn-danger" id="btnStop" disabled>⏹ 停止</button>
+  </div>
+
+  <!-- 统计 + 进度 -->
+  <div class="stats" style="margin-top:14px">
+    <div class="stat"><div class="v pri" id="sProg">0/5</div><div class="l">进度</div></div>
+    <div class="stat"><div class="v ok" id="sOk">0</div><div class="l">已接通</div></div>
+    <div class="stat"><div class="v miss" id="sMiss">0</div><div class="l">未接听</div></div>
+    <div class="stat"><div class="v" id="sState" style="font-size:15px;padding-top:4px">空闲</div><div class="l">状态</div></div>
+  </div>
+  <div class="prog"><i id="progBar"></i></div>
+
+  <!-- 导入 Excel -->
+  <div class="card">
+    <div class="card-h"><h2>📁 导入号码表格</h2></div>
+    <div class="card-b">
+      <div class="import-area">
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+        <button class="btn btn-primary" id="btnImport">📁 选择 Excel 文件</button>
+        <button class="btn btn-ghost" id="btnResetDemo" style="margin-left:8px">↺ 恢复示例</button>
+        <div class="file-info" id="fileInfo">当前：内置示例号码表（5 个）</div>
+        <div class="import-hint">支持 .xlsx / .xls / .csv，自动识别「手机号 / 姓名 / 类型 / 备注」列，过滤无效号码。文件只在你的手机本地解析，不会上传。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 号码队列 -->
+  <div class="card">
+    <div class="card-h"><h2>📋 号码队列</h2><span class="tag" id="queueTag">示例号码表.xlsx · 5 个号码</span></div>
+    <div class="card-b" id="numList"></div>
+  </div>
+
+  <!-- 日志 -->
+  <div class="card">
+    <div class="card-h"><h2>📟 实时日志</h2><button class="btn btn-ghost" style="width:auto;padding:6px 12px;margin:0;font-size:11px" id="btnClearLog">清空</button></div>
+    <div class="card-b"><div class="logbox" id="logbox"></div></div>
+  </div>
+
+  <!-- 结果 -->
+  <div class="card">
+    <div class="card-h"><h2>✅ 外呼结果</h2><span class="tag" id="resCount">0 条</span></div>
+    <div class="card-b" id="resList"><div class="empty">暂无外呼记录，开始演示后自动生成</div></div>
+  </div>
+
+  <!-- 底部说明 -->
+  <div class="foot">
+    <h3>💡 真实使用步骤</h3>
+    <ol>
+      <li>在电脑安装 <span class="hl">外呼助手</span>（安装包 / 绿色版，已内置 ADB）</li>
+      <li>安卓手机开启「USB 调试」，用数据线连接电脑</li>
+      <li>软件里导入你的 Excel 号码表，选好录音</li>
+      <li>点开始，软件自动依次拨打并记录结果</li>
+    </ol>
+    <div class="dl">
+      ⚠️ 请仅对<b>自有且已授权</b>的号码使用，用专门的外呼卡，设置合理间隔，避免高频骚扰。
+    </div>
+  </div>
+
+</div>
+
+<script>
+const DEMO_QUEUE = [
+  { name:'张三', phone:'138****8000', type:'notice',    typeName:'通知', result:'answered', dur:42 },
+  { name:'李四', phone:'139****9000', type:'callback',  typeName:'回访', result:'answered', dur:68 },
+  { name:'王五', phone:'137****7000', type:'marketing', typeName:'营销', result:'answered', dur:95, intention:'同意办理' },
+  { name:'赵六', phone:'136****6000', type:'notice',    typeName:'通知', result:'missed',   dur:0  },
+  { name:'孙七', phone:'135****5000', type:'callback',  typeName:'回访', result:'answered', dur:33 }
+];
+let QUEUE = DEMO_QUEUE.map(x=>({...x}));
+let usingImported = false; // 是否用导入的真实号码
+const TYPE_CLS = { notice:'t-notice', callback:'t-callback', marketing:'t-marketing' };
+
+/* ===== Excel 解析（浏览器本地，不上传）===== */
+const PHONE_ALIASES=['手机号','手机','电话','号码','联系电话','手机号码','phone','mobile','tel','contact'];
+const NAME_ALIASES=['姓名','客户','名字','联系人','name','customer'];
+const TYPE_ALIASES=['类型','外呼类型','类别','分类','type','category'];
+const NOTE_ALIASES=['备注','说明','内容','note','remark'];
+function findCol(headers,aliases){
+  const norm=s=>String(s).toLowerCase().replace(/\s/g,'');
+  for(const a of aliases){const h=headers.find(x=>norm(x)===norm(a));if(h!==undefined)return h;}
+  for(const a of aliases){const h=headers.find(x=>norm(x).includes(norm(a)));if(h!==undefined)return h;}
+  return null;
+}
+function normalizePhone(raw){
+  if(raw===null||raw===undefined)return '';
+  let s=String(raw).trim();
+  if(/^\d+(\.\d+)?[eE]\+?\d+$/.test(s)) s=Number(s).toFixed(0);
+  s=s.replace(/[\s\-()（）]/g,'');
+  if(s.startsWith('+86'))s=s.slice(3);
+  else if(s.startsWith('0086'))s=s.slice(4);
+  else if(s.startsWith('86')&&s.length===13)s=s.slice(2);
+  if(/^1[3-9]\d{9}$/.test(s))return s;
+  if(/^\d{7,12}$/.test(s))return s;
+  return '';
+}
+function normalizeType(raw){
+  const s=String(raw||'');
+  if(/营销|推广|销售|推销|marketing/i.test(s))return {type:'marketing',typeName:'营销'};
+  if(/回访|跟进|售后|callback/i.test(s))return {type:'callback',typeName:'回访'};
+  if(/通知|提醒|告知|notice/i.test(s))return {type:'notice',typeName:'通知'};
+  return {type:'notice',typeName:(s.trim()||'通知')};
+}
+function maskPhone(p){ return p && p.length===11 ? p.slice(0,3)+'****'+p.slice(7) : p; }
+function parseWorkbook(wb){
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+  if(!rows.length) throw new Error('表格没有数据行');
+  const headers=Object.keys(rows[0]);
+  const pc=findCol(headers,PHONE_ALIASES), nc=findCol(headers,NAME_ALIASES), tc=findCol(headers,TYPE_ALIASES), noteCol=findCol(headers,NOTE_ALIASES);
+  if(!pc) throw new Error('没找到号码列（列名需含：手机号/电话/号码 等）');
+  let invalid=0;
+  const list=[];
+  rows.forEach((r,i)=>{
+    const phone=normalizePhone(r[pc]);
+    if(!phone){invalid++;return;}
+    const t=normalizeType(tc?r[tc]:'');
+    list.push({
+      name:nc?String(r[nc]??'').trim():'',
+      phone:maskPhone(phone), realPhone:phone,
+      type:t.type, typeName:t.typeName,
+      note:noteCol?String(r[noteCol]??'').trim():'',
+      // 演示用：按类型给个合理的模拟结果
+      result:'answered', dur:20+((i*13)%70),
+      intention: undefined
+    });
+  });
+  if(!list.length) throw new Error('没有识别到有效号码（请检查号码列格式）');
+  return { list, total:rows.length, invalid, mapping:{phone:pc,name:nc,type:tc,note:noteCol} };
+}
+
+let idx=0, ok=0, miss=0, running=false, paused=false, timers=[];
+
+const $ = id => document.getElementById(id);
+function sleep(ms){ return new Promise(r=>{ const t=setTimeout(r,ms); timers.push(t); }); }
+function now(){ const d=new Date(); const p=n=>String(n).padStart(2,'0'); return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()); }
+function log(msg,cls=''){ const box=$('logbox'); const d=document.createElement('div'); d.className='log-line '+cls; d.innerHTML='<span class="t">'+now()+'</span>'+msg; box.appendChild(d); box.scrollTop=box.scrollHeight; }
+function clearTimers(){ timers.forEach(clearTimeout); timers=[]; }
+
+function renderQueue(){
+  const box=$('numList'); box.innerHTML='';
+  QUEUE.forEach((q,i)=>{
+    const row=document.createElement('div'); row.className='num-row';
+    row.innerHTML='<div class="num-idx" id="idx-'+i+'">'+(i+1)+'</div>'+
+      '<div class="num-main"><div class="num-name">'+q.name+'</div><div class="num-phone">'+q.phone+'</div></div>'+
+      '<span class="num-type '+TYPE_CLS[q.type]+'">'+q.typeName+'</span>'+
+      '<div class="num-state" id="st-'+i+'">待拨打</div>';
+    box.appendChild(row);
+  });
+}
+function setState(i,txt,cls){
+  const el=$('st-'+i); if(!el)return; el.textContent=txt; el.className='num-state '+(cls||'');
+  const idxEl=$('idx-'+i); if(idxEl) idxEl.style.background=cls==='ok'?'rgba(46,203,139,.25)':(cls==='miss'?'rgba(245,166,35,.25)':'var(--panel2)');
+}
+function setCall(name,phone,status,cls,emoji){
+  $('callcard').className='callcard '+(cls||'');
+  $('ccName').textContent=name; $('ccPhone').textContent=phone;
+  $('ccStatus').textContent=status; $('ccRing').textContent=emoji||'📞';
+}
+function updateStats(){
+  $('sProg').textContent=(ok+miss)+'/'+QUEUE.length;
+  $('sOk').textContent=ok; $('sMiss').textContent=miss;
+  $('progBar').style.width=((ok+miss)/QUEUE.length*100)+'%';
+}
+const INTENT_CLS={'同意办理':'intent-agree','有意向待跟进':'intent-warm','考虑中':'intent-cold','拒绝':'intent-reject'};
+function addResult(q){
+  const box=$('resList');
+  if(box.querySelector('.empty')) box.innerHTML='';
+  const row=document.createElement('div'); row.className='result-row';
+  const isOk=q.result==='answered';
+  const intentHtml=q.intention?'<span class="intent-tag '+(INTENT_CLS[q.intention]||'')+'">'+q.intention+'</span>':'<span style="color:var(--muted);font-size:11px">—</span>';
+  row.innerHTML='<span class="r-name">'+q.name+' · '+q.phone+'</span>'+
+    intentHtml+
+    '<span style="color:var(--muted);font-size:11px">'+(isOk?q.dur+'s':'—')+'</span>';
+  box.insertBefore(row,box.firstChild);
+  const agree=QUEUE.filter(x=>x.intention==='同意办理').length;
+  $('resCount').textContent=(ok+miss)+' 条 · 同意 '+agree;
+}
+
+async function callOne(i){
+  const q=QUEUE[i];
+  setCall(q.name,q.phone,'准备拨打…','', '📞');
+  setState(i,'拨打中…','active');
+  $('sState').textContent='外呼中';
+  log('拨打 '+q.phone+'（'+q.typeName+'）','info');
+  await sleep(700);
+
+  setCall(q.name,q.phone,'振铃中…','', '📳');
+  await sleep(1200);
+
+  if(q.result==='answered'){
+    ok++;
+    setCall(q.name,q.phone,'通话中','answered','📞');
+    setState(i,'接通','ok');
+    log('✓ 接通 '+q.name,'ok');
+    updateStats();
+    if(q.type==='marketing'){
+      $('tip').classList.add('show'); $('recording').classList.remove('show');
+      log('弹出营销话术提示（人工对话模式）','warn');
+    } else {
+      $('recording').classList.add('show'); $('tip').classList.remove('show');
+      log('▶ 播放固定录音…','ok');
+    }
+    await sleep(2200);
+    $('recording').classList.remove('show'); $('tip').classList.remove('show');
+    log('通话结束，时长 '+q.dur+'s','info');
+    // 营销：暂停等待登记意向
+    if(q.type==='marketing'){
+      await new Promise(resolve=>{
+        window.__intentResolve=resolve;
+        $('intentionWho').textContent=q.name+' · '+q.phone;
+        $('intentionModal').hidden=false;
+        setCall(q.name,q.phone,'等待登记意向','calling','📝');
+        log('⏸ 暂停队列，等待登记意向','warn');
+      });
+    }
+  } else {
+    miss++;
+    setState(i,'未接听','miss');
+    setCall(q.name,q.phone,'未接听','','📵');
+    log('✗ 未接听 '+q.name,'warn');
+    updateStats();
+    await sleep(1200);
+  }
+  addResult(q);
+  await sleep(500);
+}
+
+async function run(){
+  while(running && idx<QUEUE.length){
+    if(paused){ await sleep(300); continue; }
+    await callOne(idx);
+    idx++;
+    if(running && idx<QUEUE.length){
+      log('间隔 3 秒，防封卡…','');
+      for(let t=0;t<6 && running;t++) await sleep(500);
+    }
+  }
+  if(running){
+    running=false;
+    setCall('演示完成','共处理 '+QUEUE.length+' 个号码','已完成','answered','✅');
+    $('sState').textContent='已完成';
+    $('btnStart').disabled=false; $('btnStart').textContent='▶ 重新演示';
+    $('btnPause').disabled=true; $('btnStop').disabled=true;
+    log('演示完成：接通 '+ok+'，未接 '+miss,'ok');
+  }
+}
+
+$('btnStart').onclick=()=>{
+  if(running) return;
+  // 重置
+  idx=0; ok=0; miss=0; paused=false; clearTimers();
+  QUEUE.forEach(q=>{ q.intention=undefined; q.result=(q._origResult!==undefined?q._origResult:q.result); });
+  $('logbox').innerHTML=''; $('resList').innerHTML='<div class="empty">暂无外呼记录，开始演示后自动生成</div>';
+  $('resCount').textContent='0 条'; renderQueue(); updateStats();
+  $('btnStart').disabled=true; $('btnStart').textContent='外呼中…';
+  $('btnPause').disabled=false; $('btnPause').textContent='⏸ 暂停';
+  $('btnStop').disabled=false;
+  running=true;
+  log('=== 开始演示外呼（模拟数据）===','info');
+  run();
+};
+$('btnPause').onclick=()=>{
+  paused=!paused; $('btnPause').textContent=paused?'▶ 继续':'⏸ 暂停';
+  $('sState').textContent=paused?'已暂停':'外呼中';
+  log(paused?'已暂停':'继续外呼','warn');
+};
+$('btnStop').onclick=()=>{
+  running=false; clearTimers();
+  $('intentionModal').hidden=true;
+  if(window.__intentResolve){ window.__intentResolve(); window.__intentResolve=null; }
+  $('btnStart').disabled=false; $('btnStart').textContent='▶ 重新演示';
+  $('btnPause').disabled=true; $('btnStop').disabled=true;
+  $('recording').classList.remove('show'); $('tip').classList.remove('show');
+  setCall('已停止','本次演示已中断','已停止','','⏹');
+  $('sState').textContent='已停止';
+  log('已停止演示','warn');
+};
+$('btnClearLog').onclick=()=>{ $('logbox').innerHTML=''; };
+
+function pickIntention(v){
+  $('intentionModal').hidden=true;
+  const q=QUEUE[idx];
+  if(v && q) q.intention=v;
+  if(v) log('意向已登记：'+v, v==='同意办理'?'ok':'info');
+  if(window.__intentResolve){ window.__intentResolve(); window.__intentResolve=null; }
+}
+document.querySelectorAll('.intention-btn').forEach(b=>b.onclick=()=>pickIntention(b.dataset.value));
+$('btnSkipIntention').onclick=()=>pickIntention('');
+
+/* ===== 导入 Excel 交互 ===== */
+$('btnImport').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=(e)=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=(ev)=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});
+      const parsed=parseWorkbook(wb);
+      QUEUE=parsed.list;
+      usingImported=true;
+      // 停止当前演示（如有）
+      running=false; clearTimers(); $('intentionModal').hidden=true;
+      if(window.__intentResolve){window.__intentResolve();window.__intentResolve=null;}
+      $('btnStart').disabled=false; $('btnStart').textContent='▶ 开始演示外呼';
+      $('btnPause').disabled=true; $('btnStop').disabled=true;
+      // 更新 UI
+      $('fileInfo').textContent='已导入：'+file.name+' · '+QUEUE.length+' 个有效号码'+(parsed.invalid?'（跳过 '+parsed.invalid+' 个无效）':'');
+      $('queueTag').textContent=file.name+' · '+QUEUE.length+' 个号码';
+      renderQueue(); updateStats();
+      $('logbox').innerHTML='';
+      log('✓ 已导入 '+file.name,'ok');
+      log('识别列：号码「'+parsed.mapping.phone+'」'+(parsed.mapping.name?' / 姓名「'+parsed.mapping.name+'」':'')+(parsed.mapping.type?' / 类型「'+parsed.mapping.type+'」':''),'info');
+      if(parsed.invalid) log('已过滤 '+parsed.invalid+' 个无效号码','warn');
+      log('号码已脱敏显示，点「开始演示外呼」体验拨打流程','info');
+      setCall('已就绪','已导入 '+QUEUE.length+' 个号码','待拨打','','📋');
+      $('sState').textContent='已就绪';
+    }catch(err){
+      log('✗ 导入失败：'+err.message,'warn');
+      alert('导入失败：'+err.message+'\n\n请确认表格有「手机号/电话/号码」这样的列。');
+    }
+    e.target.value='';
+  };
+  reader.readAsArrayBuffer(file);
+};
+$('btnResetDemo').onclick=()=>{
+  running=false; clearTimers(); $('intentionModal').hidden=true;
+  if(window.__intentResolve){window.__intentResolve();window.__intentResolve=null;}
+  QUEUE=DEMO_QUEUE.map(x=>({...x}));
+  usingImported=false;
+  $('fileInfo').textContent='当前：内置示例号码表（5 个）';
+  $('queueTag').textContent='示例号码表.xlsx · 5 个号码';
+  $('fileInput').value='';
+  $('btnStart').disabled=false; $('btnStart').textContent='▶ 开始演示外呼';
+  $('btnPause').disabled=true; $('btnStop').disabled=true;
+  renderQueue(); updateStats();
+  $('logbox').innerHTML='';
+  log('已恢复内置示例号码','info');
+  setCall('等待开始','点击下方按钮开始演示','空闲','','📞');
+  $('sState').textContent='空闲';
+};
+
+renderQueue(); updateStats();
+log('外呼助手演示版已就绪，可导入自己的 Excel 或直接用示例号码体验','info');
+</script>
 </body>
 </html>
