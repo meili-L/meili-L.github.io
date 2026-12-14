@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>外呼助手</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- 顶栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">📞</div>
+        <div>
+          <h1>外呼助手</h1>
+          <p class="subtitle">Excel 批量拨打 · 通话检测 · 录音播报</p>
+        </div>
+      </div>
+      <div class="conn-status" id="connBox">
+        <span class="dot"></span>
+        <span id="connText">检测中...</span>
+      </div>
+    </header>
+
+    <div class="main">
+      <!-- 左侧：控制区 -->
+      <aside class="sidebar">
+        <section class="card">
+          <h2 class="card-title">① 连接手机</h2>
+          <div class="step-body">
+            <div class="hint">用 USB 数据线连接安卓手机，并开启「开发者选项 → USB 调试」。</div>
+            <button class="btn btn-ghost" id="btnCheck">🔄 重新检测设备</button>
+            <div id="deviceList" class="device-list"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">② 导入号码表格</h2>
+          <div class="step-body">
+            <button class="btn btn-primary" id="btnImport">📁 选择 Excel 文件</button>
+            <div id="fileInfo" class="file-info">未导入</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">③ 外呼设置</h2>
+          <div class="step-body form">
+            <label class="field">
+              <span>拨号方式</span>
+              <select id="dialMode">
+                <option value="dialpad">拨号盘自动按拨打键（推荐）</option>
+                <option value="direct">直接拨打</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>未接判定（秒）</span>
+              <input type="number" id="ringTimeout" value="25" min="5" max="120">
+            </label>
+            <label class="field">
+              <span>每通间隔（秒）</span>
+              <input type="number" id="postGap" value="3" min="0" max="60">
+            </label>
+            <label class="field">
+              <span>每日上限（防封卡）</span>
+              <input type="number" id="maxPerDay" value="200" min="1" max="1000">
+            </label>
+            <label class="check">
+              <input type="checkbox" id="autoHangup" checked>
+              <span>结束后自动挂断</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">④ 接通后播报录音</h2>
+          <div class="step-body">
+            <label class="check">
+              <input type="checkbox" id="playRecording">
+              <span>接通后播放固定录音（通知/回访）</span>
+            </label>
+            <button class="btn btn-ghost" id="btnPickAudio">🎵 选择录音文件</button>
+            <div id="audioInfo" class="file-info">未选择录音</div>
+            <div class="hint small">营销类号码接通后会在右侧显示话术提示，由你人工对话。</div>
+          </div>
+        </section>
+
+        <div class="action-bar">
+          <button class="btn btn-success btn-lg" id="btnStart">▶ 开始外呼</button>
+          <button class="btn btn-warn btn-lg" id="btnPause" disabled>⏸ 暂停</button>
+          <button class="btn btn-danger btn-lg" id="btnStop" disabled>⏹ 停止</button>
+        </div>
+      </aside>
+
+      <!-- 右侧：工作区 -->
+      <main class="workspace">
+        <!-- 状态条 -->
+        <div class="statusbar">
+          <div class="stat">
+            <span class="stat-label">进度</span>
+            <span class="stat-value" id="statProgress">0 / 0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">已接通</span>
+            <span class="stat-value ok" id="statAnswered">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">未接听</span>
+            <span class="stat-value muted" id="statMissed">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">同意办理</span>
+            <span class="stat-value ok" id="statAgree">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">当前状态</span>
+            <span class="stat-value" id="statState">空闲</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+
+        <!-- 当前通话卡片 -->
+        <div class="current-call" id="currentCall">
+          <div class="cc-avatar">📞</div>
+          <div class="cc-info">
+            <div class="cc-name" id="ccName">等待开始</div>
+            <div class="cc-phone" id="ccPhone">—</div>
+          </div>
+          <div class="cc-status" id="ccStatus">就绪</div>
+        </div>
+
+        <!-- 提示区 -->
+        <div class="tip-box" id="tipBox" hidden></div>
+
+        <!-- 实时日志 -->
+        <section class="panel">
+          <div class="panel-head">
+            <h2>实时日志</h2>
+            <button class="btn btn-mini" id="btnClearLog">清空</button>
+          </div>
+          <div class="logbox" id="logBox">
+            <div class="log-line info">欢迎使用外呼助手。请依次完成左侧 ①-④ 步骤。</div>
+          </div>
+        </section>
+
+        <!-- 结果表格 -->
+        <section class="panel">
+          <div class="panel-head">
+            <h2>外呼结果 <span class="badge" id="resultCount">0</span></h2>
+            <div>
+              <button class="btn btn-mini" id="btnFilterAgree">✅ 只看同意</button>
+              <button class="btn btn-mini btn-filter-on" id="btnExportAgree">📥 导出同意名单</button>
+              <button class="btn btn-mini" id="btnExport">📥 全部 CSV</button>
+              <button class="btn btn-mini btn-danger-ghost" id="btnClearResult">清空结果</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="result-table">
+              <thead>
+                <tr><th>时间</th><th>姓名</th><th>号码</th><th>类型</th><th>结果</th><th>意向</th><th>时长</th></tr>
+              </thead>
+              <tbody id="resultBody">
+                <tr class="empty-row"><td colspan="7">暂无外呼记录</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 意向登记弹窗（营销通话后） -->
+  <div class="modal-mask" id="intentionModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h2>📝 登记客户意向</h2>
+        <p id="intentionWho">—</p>
+      </div>
+      <div class="modal-body">
+        <div class="hint-modal">客户已挂断。这个客户是什么态度？选一个后自动继续拨打下一个。</div>
+        <div class="intention-grid">
+          <button class="intention-btn i-agree" data-value="同意办理">
+            <span class="ib-icon">✅</span><span class="ib-label">同意办理</span><span class="ib-sub">强意向 · 优先跟进</span>
+          </button>
+          <button class="intention-btn i-warm" data-value="有意向待跟进">
+            <span class="ib-icon">🟡</span><span class="ib-label">有意向</span><span class="ib-sub">需再联系</span>
+          </button>
+          <button class="intention-btn i-cold" data-value="考虑中">
+            <span class="ib-icon">💭</span><span class="ib-label">考虑中</span><span class="ib-sub">择机回访</span>
+          </button>
+          <button class="intention-btn i-reject" data-value="拒绝">
+            <span class="ib-icon">❌</span><span class="ib-label">拒绝</span><span class="ib-sub">无需跟进</span>
+          </button>
+        </div>
+        <textarea id="intentionNote" class="intention-note" placeholder="补充说明（可选）：如客户要求的套餐、办理时间等"></textarea>
+        <button class="btn btn-ghost" id="btnSkipIntention" style="margin-top:10px">跳过登记</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="recordAudio"></audio>
+  <script src="renderer.js"></script>
+</body>
+</html>
