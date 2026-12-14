@@ -3,7 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>手机号业务记录 · 原型</title>
+<meta name="theme-color" content="#37CCA3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="通信人记账">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2337CCA3'/%3E%3Ctext x='90' y='120' font-size='90' text-anchor='middle' fill='white'%3E%E8%AE%B0%3C/text%3E%3C/svg%3E">
+<title>通信人便捷记账</title>
 <style>
   :root{
     --bg:#f4f6fb; --card:#ffffff; --ink:#1f2430; --sub:#7a8394; --line:#eceff5;
@@ -22,6 +28,9 @@
   .app-head{background:var(--brand2);color:#fff;padding:16px 20px 40px;position:relative;transition:background .3s}
   .app-head h1{font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
   .app-head .badge{font-size:10px;font-weight:600;background:rgba(255,255,255,.22);padding:3px 8px;border-radius:20px}
+  .backbtn{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.2);
+           border:1px solid rgba(255,255,255,.3);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:#fff;text-decoration:none}
+  .backbtn:hover{background:rgba(255,255,255,.32)}
   .headbtn{margin-left:auto;width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.2);
            border:1px solid rgba(255,255,255,.3);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
   .headbtn+.headbtn{margin-left:6px}
@@ -173,7 +182,7 @@
 <div class="phone">
   <div class="scroll">
     <div class="app-head">
-      <h1>手机号业务记录
+      <h1><a class="backbtn" href="index.html" title="返回作品集" aria-label="返回作品集">←</a>通信人便捷记账
         <button class="headbtn" onclick="openTrash()" title="回收站">🗑️</button>
         <button class="headbtn" onclick="openTheme()" title="换颜色">🎨</button>
       </h1>
@@ -349,6 +358,12 @@
 </div>
 
 <script>
+/* PWA manifest */
+(function(){
+  var icon="data:image/svg+xml,"+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%2337CCA3'/><text x='256' y='350' font-size='300' text-anchor='middle' fill='white' font-family='sans-serif'>记</text></svg>");
+  var mf={name:'通信人便捷记账',short_name:'通信人记账',start_url:'.',display:'standalone',background_color:'#f4f6fb',theme_color:'#37CCA3',icons:[{src:icon,sizes:'any',type:'image/svg+xml',purpose:'any maskable'}]};
+  try{ var link=document.createElement('link');link.rel='manifest';link.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));document.head.appendChild(link); }catch(e){}
+})();
 const THEMES=[
   {key:'mint',name:'极光绿 + 夜海蓝',ds:'清爽耐看 · 默认',brand:'#37CCA3',brand2:'#0D405B',light:'#D7E3E5',bg:'#f4f6fb'},
   {key:'rose',name:'极地玫瑰 + 蓝黑海',ds:'文艺有质感',brand:'#C36F8B',brand2:'#111E30',light:'#9AA4B0',bg:'#faf5f7'},
@@ -364,6 +379,26 @@ let categories=[
 ];
 let catSeq=10;
 
+// 数据持久化：从本地存储恢复
+const STORE_KEY='biz_records_v1';
+function loadData(){
+  try{
+    const raw=localStorage.getItem(STORE_KEY);
+    if(!raw) return null;
+    const d=JSON.parse(raw);
+    if(d && Array.isArray(d.profiles)){
+      profiles=d.profiles; trash=Array.isArray(d.trash)?d.trash:[];
+      trashSeq=Number(d.trashSeq)||1; catSeq=Number(d.catSeq)||catSeq;
+      if(Array.isArray(d.categories)&&d.categories.length) categories=d.categories;
+      return true;
+    }
+  }catch(e){ console.warn('读取数据失败',e); }
+  return null;
+}
+function saveData(){
+  try{ localStorage.setItem(STORE_KEY,JSON.stringify({profiles,trash,trashSeq,catSeq,categories,savedAt:Date.now()})); }
+  catch(e){ console.warn('保存数据失败',e); }
+}
 // 初始数据清空：号码从 0 开始
 let profiles=[];
 let trash=[],trashSeq=1,undoItem=null,undoTimer=null;
@@ -564,6 +599,7 @@ function bizHTML(b,idx,phone){
   </div>`;
 }
 function render(){
+  saveData();
   renderStats();
   const data=filteredProfiles(),box=document.getElementById('list');
   if(!profiles.length){
@@ -863,11 +899,13 @@ function openPoster(){
     <div class="pstat"><div><b>${phones}</b><br>号码数</div><div><b>${bizs}</b><br>业务笔数</div></div>
     ${data.map(p=>`<div class="prow"><span class="pn">${esc(p.phone)}</span>
       ${p.bizs.map(b=>`<div style="padding:4px 0 4px 8px;border-left:2px solid var(--tag-bg);margin-top:4px">
+        <span style="display:inline-block;background:var(--tag-bg);color:var(--tag-ink);font-weight:700;font-size:11px;padding:2px 7px;border-radius:6px;margin-right:6px">🕒 ${esc(b.time||'未填写')}</span>
         ${esc(b.content)}　${b.amount}元${b.note?'　备注：'+esc(b.note):''}</div>`).join('')}</div>`).join('')}
-    <div class="pf">— 由手机号业务记录工具生成 · 只读 —</div>`;
+    <div class="pf">— 由通信人便捷记账工具生成 · 只读 —</div>`;
   document.getElementById('posterModal').classList.add('show');
 }
 document.getElementById('kw').oninput=e=>{keyword=e.target.value.trim();render()};
+loadData();
 renderFilters();applyTheme(theme);render();
 </script>
 </body>
