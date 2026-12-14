@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#37CCA3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="业务记账">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2337CCA3'/%3E%3Ctext x='90' y='120' font-size='90' text-anchor='middle' fill='white'%3E%E8%AE%B0%3C/text%3E%3C/svg%3E">
+
+<title>手机号业务记录 · 工作记账</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1f2430; --sub:#7a8394; --line:#eceff5;
+    --brand:#37CCA3; --brand2:#0D405B; --brand-l:#D7E3E5;
+    --tag-bg:rgba(55,204,163,.15); --tag-ink:#0D405B;
+    --green:#12a06a; --green-l:#e6f7f0; --orange:#e08a12; --orange-l:#fff3e2;
+    --red:#e04545; --red-l:#fdecec; --gray:#9aa2b1; --gray-l:#f0f2f6;
+    --shadow:0 6px 22px rgba(31,36,48,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:24px 12px;transition:background .3s}
+  .phone{width:100%;max-width:430px;background:var(--bg);border-radius:34px;overflow:hidden;
+         box-shadow:0 24px 70px rgba(40,60,120,.25);border:8px solid #1f2430;position:relative;max-height:92vh}
+  .statusbar{height:30px;background:#1f2430;color:#fff;display:flex;align-items:center;
+             justify-content:space-between;padding:0 22px;font-size:12px;letter-spacing:.5px}
+  .scroll{height:calc(92vh - 46px);overflow-y:auto;scrollbar-width:none}
+  .scroll::-webkit-scrollbar{display:none}
+  .app-head{background:var(--brand2);color:#fff;padding:16px 20px 40px;position:relative;transition:background .3s}
+  .app-head h1{font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .app-head .badge{font-size:10px;font-weight:600;background:rgba(255,255,255,.22);padding:3px 8px;border-radius:20px}
+  .backbtn{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.2);
+           border:1px solid rgba(255,255,255,.3);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:#fff;text-decoration:none}
+  .backbtn:hover{background:rgba(255,255,255,.32)}
+  .headbtn{margin-left:auto;width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.2);
+           border:1px solid rgba(255,255,255,.3);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .headbtn+.headbtn{margin-left:6px}
+  .app-head .sub{font-size:11px;opacity:.85;margin-top:4px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:14px}
+  .stat{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:9px 4px;text-align:center}
+  .stat .n{font-size:17px;font-weight:800;line-height:1.1}
+  .stat .l{font-size:10px;opacity:.85;margin-top:3px}
+  .sheet{background:var(--bg);border-radius:22px 22px 0 0;margin-top:-22px;position:relative;padding:14px 12px 110px;min-height:520px}
+  .tip{background:#fff8e8;border:1px solid #ffe2a8;color:#8a6516;border-radius:11px;padding:9px 11px;font-size:11px;line-height:1.6;margin-bottom:12px}
+  .filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;font-size:12px;padding:7px 13px;border-radius:20px;background:#fff;color:var(--sub);
+        border:1px solid var(--line);font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap}
+  .chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .chip.hot{background:var(--red-l);color:var(--red);border-color:#f7cccc}
+  .chip.hot.on{background:var(--red);color:#fff;border-color:var(--red)}
+  .chip.manage{background:var(--brand-l);color:var(--brand2);border-color:transparent;font-weight:700}
+  .search{margin-top:12px;display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+  .search input{border:0;outline:0;font-size:13px;width:100%;background:transparent;color:var(--ink)}
+  .search svg{width:16px;height:16px;flex:0 0 auto;color:var(--sub)}
+  .sharebar{display:none;align-items:center;justify-content:space-between;background:var(--red-l);
+            border:1px solid #f7cccc;color:var(--red);border-radius:12px;padding:9px 12px;margin-top:10px;font-size:12px;font-weight:600}
+  .sharebar.show{display:flex}
+  .sharebar button{background:var(--red);color:#fff;border:0;border-radius:9px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+
+  .profile{background:var(--card);border-radius:16px;margin-top:14px;box-shadow:var(--shadow);border:1px solid #f0f2f7;overflow:hidden;user-select:none}
+  .p-head{padding:13px 14px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+  .p-avatar{width:38px;height:38px;border-radius:11px;background:var(--brand-l);color:var(--brand2);
+            display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:0 0 auto}
+  .p-meta{flex:1;min-width:0}
+  .p-phone{font-size:16px;font-weight:800;letter-spacing:.5px}
+  .p-sum{font-size:11px;color:var(--sub);margin-top:2px}
+  .od-edit{color:var(--brand2);font-size:10px;margin-left:5px;text-decoration:underline;cursor:pointer}
+  .p-cats{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;min-height:18px}
+  .p-arrow{color:var(--sub);font-size:22px;transition:.2s;cursor:pointer;padding:0 4px;flex:0 0 auto;line-height:1}
+  .p-arrow.open{transform:rotate(90deg)}
+  .p-body{padding:6px 14px 12px;display:none}
+  .p-body.open{display:block}
+  .biz{position:relative;padding:11px 0;border-bottom:1px dashed var(--line);user-select:none}
+  .biz:last-of-type{border-bottom:0}
+  .biz.cancelled{opacity:.6}
+  .biz-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .biz-name{font-size:13px;font-weight:700;color:#39404f;line-height:1.45}
+  .biz.cancelled .biz-name{text-decoration:line-through}
+  .biz-time{font-size:10px;color:var(--sub);font-variant-numeric:tabular-nums;margin-top:2px}
+  .st{font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;flex:0 0 auto}
+  .st.ok{background:var(--green-l);color:var(--green)}
+  .st.cancel{background:var(--gray-l);color:var(--gray)}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .biz-bot{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:11px}
+  .amt{font-weight:800;font-size:13px;color:var(--ink)}
+  .amt small{font-weight:600;color:var(--sub);font-size:10px}
+  .pre{font-weight:700;padding:2px 8px;border-radius:7px}
+  .pre.self{background:var(--orange-l);color:var(--orange)}
+  .pre.acct{background:var(--brand-l);color:var(--brand2)}
+  .pre.other{background:var(--gray-l);color:#5a6478}
+  .nt{color:var(--sub);line-height:1.4}
+  .editbtn{margin-left:auto;border:1px solid var(--line);background:#fff;color:var(--brand2);
+           font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer;flex:0 0 auto}
+  .addbiz{width:100%;margin-top:8px;border:1px dashed #b9c8f5;background:#fafcff;color:var(--brand2);
+          font-size:12px;font-weight:700;padding:9px;border-radius:10px;cursor:pointer}
+  .lpp-tip{font-size:10px;color:#b0b7c6;text-align:center;margin-top:9px;line-height:1.6}
+  .empty{text-align:center;color:var(--sub);font-size:13px;padding:40px 0;line-height:1.8}
+  .empty .big{font-size:34px;display:block;margin-bottom:8px}
+
+  /* 号码区类目：统一浅灰底灰字；业务区类目：统一主题浅色 */
+  .tg-gray{font-size:10px;font-weight:600;padding:3px 7px;border-radius:6px;background:var(--gray-l);color:#8a93a3;cursor:pointer}
+  .tg-theme{font-size:10px;font-weight:700;padding:3px 8px;border-radius:7px;background:var(--tag-bg);color:var(--tag-ink)}
+  .biz-tag{cursor:pointer}
+  .biz-tag.dim{opacity:.45;cursor:not-allowed;text-decoration:line-through}
+  .cats-empty{font-size:10px;color:#bcc3cf}
+
+  .fab{position:absolute;right:20px;bottom:22px;width:58px;height:58px;border-radius:50%;
+       background:var(--brand);color:#fff;border:0;font-size:30px;font-weight:300;
+       box-shadow:0 10px 24px rgba(20,80,90,.3);cursor:pointer;z-index:5;line-height:1}
+  .undo{position:absolute;left:16px;right:16px;bottom:92px;background:#1f2430;color:#fff;
+        border-radius:12px;padding:10px 14px;display:none;align-items:center;justify-content:space-between;
+        font-size:12px;z-index:9;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .undo.show{display:flex}
+  .undo button{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:5px 14px;font-size:12px;font-weight:700;cursor:pointer}
+
+  .modal{position:absolute;inset:0;background:rgba(20,26,40,.45);z-index:20;display:none;align-items:flex-end}
+  .modal.show{display:flex}
+  .panel{width:100%;background:#fff;border-radius:22px 22px 0 0;padding:18px 18px 26px;max-height:90%;overflow-y:auto;position:relative}
+  .panel h2{font-size:16px;margin-bottom:4px}
+  .panel .desc{font-size:12px;color:var(--sub);margin-bottom:14px;line-height:1.5}
+  .close{position:absolute;top:14px;right:16px;background:none;border:0;font-size:22px;color:var(--sub);cursor:pointer;z-index:2}
+  .formrow{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
+  .formrow label{font-size:12px;font-weight:700;color:#5a6478}
+  .formrow input,.formrow select,.formrow textarea{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;outline:0;font-family:inherit;width:100%}
+  .formrow textarea{min-height:58px;resize:vertical}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tagpick{display:flex;flex-wrap:wrap;gap:6px}
+  .tagpick .tg-theme{cursor:pointer;opacity:.45;font-size:11px;padding:5px 9px}
+  .tagpick .tg-theme.sel{opacity:1;outline:2px solid var(--tag-ink)}
+  .confirm{width:100%;margin-top:6px;background:var(--brand);color:#fff;border:0;border-radius:11px;padding:12px;font-size:14px;font-weight:700;cursor:pointer}
+  .dangerbtn{width:100%;margin-top:9px;background:#fff;color:var(--red);border:1px solid #f3c9c9;border-radius:11px;padding:11px;font-size:13px;font-weight:700;cursor:pointer}
+  .theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .theme-card{border:2px solid var(--line);border-radius:13px;padding:10px;cursor:pointer;transition:.15s}
+  .theme-card.on{border-color:var(--brand);box-shadow:0 0 0 3px var(--tag-bg)}
+  .theme-swatch{height:36px;border-radius:9px;margin-bottom:8px;display:flex;overflow:hidden}
+  .theme-swatch i{flex:1}
+  .theme-card b{font-size:12px}
+  .theme-card .ds{font-size:10px;color:var(--sub);margin-top:2px}
+  .cat-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .cat-row input{flex:1;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;outline:0}
+  .cat-row .del{border:0;background:var(--red-l);color:var(--red);font-size:11px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;flex:0 0 auto}
+  .cat-add{display:flex;gap:8px;margin-top:12px}
+  .cat-add input{flex:1;border:1px solid var(--line);border-radius:9px;padding:9px;font-size:13px;outline:0}
+  .cat-add button{border:0;background:var(--brand);color:#fff;font-weight:700;font-size:13px;padding:0 16px;border-radius:9px;cursor:pointer}
+  .poster{background:#fff;border-radius:14px;padding:18px;font-size:12px;color:#33404f}
+  .poster .ph{text-align:center;border-bottom:2px solid var(--brand);padding-bottom:12px;margin-bottom:12px}
+  .poster .ph h3{font-size:17px;color:var(--ink)}
+  .poster .ph p{font-size:11px;color:var(--sub);margin-top:4px}
+  .poster .pstat{display:flex;gap:8px;margin-bottom:12px}
+  .poster .pstat div{flex:1;background:var(--bg);border-radius:9px;padding:8px;text-align:center}
+  .poster .pstat b{font-size:15px;color:var(--brand2)}
+  .poster .prow{padding:9px 0;border-bottom:1px dashed var(--line);line-height:1.6}
+  .poster .prow .pn{font-weight:800;color:var(--ink)}
+  .poster .pf{text-align:center;font-size:10px;color:#b0b7c6;margin-top:14px}
+  .hint{font-size:11px;color:var(--sub);text-align:center;margin-top:10px;line-height:1.6}
+  .confirm-box{text-align:center;padding:8px 4px 4px}
+  .confirm-box .ico{font-size:38px;margin-bottom:8px}
+  .confirm-box h3{font-size:16px}
+  .confirm-box p{font-size:13px;color:var(--sub);line-height:1.6;margin:8px 0 18px}
+  .confirm-box .row{display:flex;gap:10px}
+  .confirm-box .row button{flex:1;padding:12px;border-radius:11px;font-size:14px;font-weight:700;border:0;cursor:pointer}
+  .btn-cancel{background:var(--gray-l);color:#5a6478}
+  .btn-del{background:var(--red);color:#fff}
+  .m-opt{width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:11px;
+         padding:13px 15px;font-size:14px;font-weight:700;color:var(--ink);margin-bottom:9px;cursor:pointer;display:flex;align-items:center;gap:10px}
+  .m-opt .mi{font-size:20px}
+  .m-opt .mt{font-size:10px;color:var(--sub);font-weight:500;display:block;margin-top:2px}
+  .m-opt.danger{color:var(--red);border-color:#f3c9c9}
+  .trash-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .trash-row span{flex:1;font-size:12px;line-height:1.5}
+  .trash-row small{display:block;color:var(--sub);font-size:10px;margin-top:2px}
+  .trash-row button{border:0;background:var(--tag-bg);color:var(--tag-ink);font-size:12px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;flex:0 0 auto}
+  .filebox{border:2px dashed var(--line);border-radius:12px;padding:22px 12px;text-align:center;color:var(--sub);font-size:12px;cursor:pointer;margin-bottom:10px}
+  .filebox input{display:none}
+  .ocrstat{font-size:12px;color:var(--brand2);background:var(--tag-bg);border-radius:9px;padding:9px 11px;margin:8px 0;line-height:1.5;display:none}
+  .ocrstat.show{display:block}
+  .rec-card{border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:11px;background:#fcfdff}
+  .rec-card h4{font-size:12px;color:var(--brand2);margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>业务记录</span><span>●●● ▰</span></div>
+  <div class="scroll">
+    <div class="app-head">
+      <h1><a class="backbtn" href="index.html" title="返回作品集" aria-label="返回作品集">←</a>手机号业务记录
+        <button class="headbtn" onclick="openTrash()" title="回收站">🗑️</button>
+        <button class="headbtn" onclick="openTheme()" title="换颜色">🎨</button>
+      </h1>
+      <div class="sub">截图/文字自动识别 · 类目自己勾 · 删错可撤回</div>
+      <div class="stats">
+        <div class="stat"><div class="n" id="sPhone">0</div><div class="l">号码数</div></div>
+        <div class="stat"><div class="n" id="sBiz">0</div><div class="l">业务笔数</div></div>
+        <div class="stat"><div class="n" id="sSelf">0</div><div class="l">我垫付(元)</div></div>
+        <div class="stat"><div class="n" id="sAcct">0</div><div class="l">资金账户(元)</div></div>
+      </div>
+    </div>
+    <div class="sheet">
+      <div class="tip">点右下角「＋」→ 传截图 / 粘贴文字自动识别，或手动填。每笔业务勾好的类目，会自动汇总到号码下方显示。</div>
+      <div class="filters" id="filters"></div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input id="kw" placeholder="输入手机号，看它的全部业务">
+      </div>
+      <div class="sharebar" id="sharebar">
+        <span>已筛出「拉新送卡」的号码</span>
+        <button onclick="openPoster()">生成分享长图</button>
+      </div>
+      <div id="list"></div>
+      <div class="lpp-tip">点箭头展开 · 长按号码弹菜单 · 长按业务删除</div>
+    </div>
+  </div>
+
+  <div class="undo" id="undoBar"><span class="u-txt">已删除</span><button onclick="doUndo()">撤销</button></div>
+  <button class="fab" onclick="openEntry()">+</button>
+
+  <!-- 右下角+ 三选一入口 -->
+  <div class="modal" id="entryModal"><div class="panel">
+    <button class="close" onclick="closeModal('entryModal')">&times;</button>
+    <h2>添加业务</h2><div class="desc">选一种方式录入，识别结果都要你确认才入库。</div>
+    <button class="m-opt" onclick="goCapture()"><span class="mi">📷</span><span>上传截图识别<span class="mt">工作App办理明细截图，本地识别不上传</span></span></button>
+    <button class="m-opt" onclick="goText()"><span class="mi">📝</span><span>粘贴文字识别<span class="mt">把明细文字复制进来，自动拆成号码和业务</span></span></button>
+    <button class="m-opt" onclick="goManual()"><span class="mi">✍️</span><span>手动填写<span class="mt">自己填手机号和开号时间</span></span></button>
+  </div></div>
+
+  <!-- 截图识别 -->
+  <div class="modal" id="captureModal"><div class="panel">
+    <button class="close" onclick="closeModal('captureModal')">&times;</button>
+    <h2>上传截图识别</h2>
+    <div class="desc">只在你手机本地识别，截图不上传。首次加载中文识别包需要几秒，请稍候。</div>
+    <label class="filebox"><span>📷 点这里选一张截图</span><input type="file" id="captureFile" accept="image/*"></label>
+    <div class="ocrstat" id="ocrStatus"></div>
+    <button class="confirm" onclick="runOCR()">开始识别</button>
+  </div></div>
+
+  <!-- 文字识别 -->
+  <div class="modal" id="textModal"><div class="panel">
+    <button class="close" onclick="closeModal('textModal')">&times;</button>
+    <h2>粘贴文字识别</h2>
+    <div class="desc">把工作 App 的办理明细文字复制进来，自动认出手机号、业务、金额、时间和类目。</div>
+    <div class="formrow"><textarea id="pasteText" placeholder="例：&#10;15953939389 2026-12-13 10:24&#10;159元爱家光网尊享套餐 成功&#10;FTTR爱家光网服务费399元"></textarea></div>
+    <button class="confirm" onclick="parseAndConfirm()">识别</button>
+  </div></div>
+
+  <!-- 识别结果确认 -->
+  <div class="modal" id="recognizeModal"><div class="panel">
+    <button class="close" onclick="closeModal('recognizeModal')">&times;</button>
+    <h2>核对识别结果</h2>
+    <div class="desc">识别可能有误，逐条核对修改，点确认才入库。</div>
+    <div id="recList"></div>
+    <button class="confirm" onclick="confirmRecognized()">确认全部入库</button>
+  </div></div>
+
+  <!-- 修改业务 -->
+  <div class="modal" id="editModal"><div class="panel">
+    <button class="close" onclick="closeModal('editModal')">&times;</button>
+    <h2>修改这笔业务</h2><div class="desc" id="editPhoneLabel"></div>
+    <div class="formrow"><label>业务内容 / 套餐</label><textarea id="eContent"></textarea></div>
+    <div class="twocol">
+      <div class="formrow"><label>金额（元）</label><input id="eAmount" type="number"></div>
+      <div class="formrow"><label>状态</label><select id="eStatus"><option>成功</option><option>已撤单</option></select></div>
+    </div>
+    <div class="twocol">
+      <div class="formrow"><label>垫付金额（元）</label><input id="ePrepaid" type="number" placeholder="没有就填 0"></div>
+      <div class="formrow"><label>垫付来源</label><select id="eSource"><option value="">无</option><option value="self">我垫付</option><option value="acct">资金账户扣款</option><option value="other">其他（备注说明）</option></select></div>
+    </div>
+    <div class="formrow"><label>业务标签（可多选）</label><div class="tagpick" id="eTags"></div></div>
+    <div class="formrow"><label>备注（打折月份、垫付说明等）</label><input id="eNote"></div>
+    <button class="confirm" onclick="saveEdit()">保存修改</button>
+    <button class="dangerbtn" onclick="delBizFromEdit()">删除这笔业务</button>
+  </div></div>
+
+  <!-- 新增业务 -->
+  <div class="modal" id="addModal"><div class="panel">
+    <button class="close" onclick="closeModal('addModal')">&times;</button>
+    <h2>给这个号码添加业务</h2><div class="desc" id="addPhoneLabel"></div>
+    <div class="formrow"><label>业务内容 / 套餐</label><textarea id="aContent" placeholder="如：0元500M普通宽带（FTTR撤单后改办）"></textarea></div>
+    <div class="twocol">
+      <div class="formrow"><label>金额（元）</label><input id="aAmount" type="number" placeholder="0"></div>
+      <div class="formrow"><label>时间</label><input id="aTime" placeholder="2026-12-13 15:00"></div>
+    </div>
+    <div class="twocol">
+      <div class="formrow"><label>垫付金额（元）</label><input id="aPrepaid" type="number" placeholder="0"></div>
+      <div class="formrow"><label>垫付来源</label><select id="aSource"><option value="">无</option><option value="self">我垫付</option><option value="acct">资金账户扣款</option><option value="other">其他（备注说明）</option></select></div>
+    </div>
+    <div class="formrow"><label>业务标签（可多选）</label><div class="tagpick" id="aTags"></div></div>
+    <div class="formrow"><label>备注</label><input id="aNote"></div>
+    <button class="confirm" onclick="saveAdd()">添加业务</button>
+  </div></div>
+
+  <!-- 新增号码（手动） -->
+  <div class="modal" id="newModal"><div class="panel">
+    <button class="close" onclick="closeModal('newModal')">&times;</button>
+    <h2>手动新建一个号码</h2><div class="desc">先建档案，再往里加业务</div>
+    <div class="formrow"><label>手机号</label><input id="nPhone" placeholder="11 位手机号"></div>
+    <div class="formrow"><label>开号时间</label><input id="nDate" placeholder="2026-12-13，可不填"></div>
+    <button class="confirm" onclick="saveNewPhone()">建立档案</button>
+  </div></div>
+
+  <!-- 修改开号时间 -->
+  <div class="modal" id="openDateModal"><div class="panel">
+    <button class="close" onclick="closeModal('openDateModal')">&times;</button>
+    <h2>修改开号时间</h2><div class="desc" id="odLabel"></div>
+    <div class="formrow"><label>开号时间</label><input id="odDate" placeholder="2026-12-11"></div>
+    <button class="confirm" onclick="saveOpenDate()">保存</button>
+  </div></div>
+
+  <!-- 号码操作菜单 -->
+  <div class="modal" id="menuModal"><div class="panel">
+    <button class="close" onclick="closeModal('menuModal')">&times;</button>
+    <h2>号码操作</h2><div class="desc" id="menuLabel"></div>
+    <button class="m-opt" onclick="menuToggle()">展开 / 合上这个号码</button>
+    <button class="m-opt" onclick="menuOpenDate()">修改开号时间</button>
+    <button class="m-opt danger" onclick="menuDel()">删除这个号码（连同业务）</button>
+  </div></div>
+
+  <!-- 回收站 -->
+  <div class="modal" id="trashModal"><div class="panel">
+    <button class="close" onclick="closeModal('trashModal')">&times;</button>
+    <h2>回收站</h2><div class="desc">删错的点「恢复」放回。号码整包恢复，类目连标签一起恢复。最多留最近 10 条。</div>
+    <div id="trashList"></div>
+    <button class="dangerbtn" onclick="clearTrash()">清空回收站</button>
+  </div></div>
+
+  <!-- 类目管理 -->
+  <div class="modal" id="catModal"><div class="panel">
+    <button class="close" onclick="closeModal('catModal')">&times;</button>
+    <h2>管理类目</h2>
+    <div class="desc">改名：直接改文字，已有业务自动跟着变。删除：业务保留，只去掉这个标签，可从回收站恢复。</div>
+    <div id="catList"></div>
+    <div class="cat-add"><input id="newCat" placeholder="新类目名称，如：权益礼包"><button onclick="addCat()">添加</button></div>
+  </div></div>
+
+  <!-- 主题色 -->
+  <div class="modal" id="themeModal"><div class="panel">
+    <button class="close" onclick="closeModal('themeModal')">&times;</button>
+    <h2>换颜色</h2><div class="desc">选一套，界面立刻换纯色，下次打开还是这套。</div>
+    <div class="theme-grid" id="themeGrid"></div>
+  </div></div>
+
+  <!-- 通用确认 -->
+  <div class="modal" id="confirmModal"><div class="panel">
+    <div class="confirm-box">
+      <div class="ico" id="cfIco">🗑️</div>
+      <h3 id="cfTitle">确认删除？</h3>
+      <p id="cfDesc"></p>
+      <div class="row"><button class="btn-cancel" onclick="closeModal('confirmModal')">取消</button><button class="btn-del" id="cfOk">确认删除</button></div>
+    </div>
+  </div></div>
+
+  <!-- 长图 -->
+  <div class="modal" id="posterModal"><div class="panel">
+    <button class="close" onclick="closeModal('posterModal')">&times;</button>
+    <h2>分享长图预览</h2>
+    <div class="desc">发给同事的样子（只读）。正式版可长按保存 / 下载图片。</div>
+    <div class="poster" id="posterBox"></div>
+    <div class="hint">原型仅预览样式，暂不生成真实图片文件。</div>
+  </div></div>
+</div>
+
+<script>
+
+/* ---- PWA manifest（动态生成，保持单文件） ---- */
+(function(){
+  var icon="data:image/svg+xml,"+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%2337CCA3'/><text x='256' y='350' font-size='300' text-anchor='middle' fill='white' font-family='sans-serif'>记</text></svg>");
+  var mf={name:'手机号业务记录',short_name:'业务记账',start_url:'.',display:'standalone',background_color:'#f4f6fb',theme_color:'#37CCA3',icons:[{src:icon,sizes:'any',type:'image/svg+xml',purpose:'any maskable'}]};
+  try{
+    var blob=new Blob([JSON.stringify(mf)],{type:'application/manifest+json'});
+    var link=document.createElement('link'); link.rel='manifest'; link.href=URL.createObjectURL(blob);
+    document.head.appendChild(link);
+  }catch(e){}
+})();
+
+const THEMES=[
+  {key:'mint',name:'极光绿 + 夜海蓝',ds:'清爽耐看 · 默认',brand:'#37CCA3',brand2:'#0D405B',light:'#D7E3E5',bg:'#f4f6fb'},
+  {key:'rose',name:'极地玫瑰 + 蓝黑海',ds:'文艺有质感',brand:'#C36F8B',brand2:'#111E30',light:'#9AA4B0',bg:'#faf5f7'},
+  {key:'candy',name:'紫 + 青 + 玫粉',ds:'抢眼活泼',brand:'#1DC9CB',brand2:'#7C5BAC',light:'#E6F8F8',bg:'#f5fafc'},
+  {key:'pear',name:'梨色 + 靛青 + 象牙',ds:'清新柔和',brand:'#CAD83B',brand2:'#A88AEE',light:'#FFFEEC',bg:'#fafbf4'}
+];
+const EXCLUSIVE=[['拉新送卡','开号'],['普通宽带','FTTR']];
+
+let categories=[
+  {id:1,name:'开号'},{id:2,name:'普通宽带'},{id:3,name:'FTTR'},
+  {id:4,name:'光猫'},{id:5,name:'机顶盒'},{id:6,name:'预存'},
+  {id:7,name:'拉新送卡'},{id:8,name:'充值'},{id:9,name:'权益'}
+];
+let catSeq=10;
+
+// 数据持久化：优先从本地存储恢复，恢复失败则从头开始
+const STORE_KEY='biz_records_v1';
+function loadData(){
+  try{
+    const raw=localStorage.getItem(STORE_KEY);
+    if(!raw) return null;
+    const d=JSON.parse(raw);
+    if(d && Array.isArray(d.profiles)){
+      profiles=d.profiles;
+      trash=Array.isArray(d.trash)?d.trash:[];
+      trashSeq=Number(d.trashSeq)||1;
+      catSeq=Number(d.catSeq)||catSeq;
+      if(Array.isArray(d.categories)&&d.categories.length) categories=d.categories;
+      return true;
+    }
+  }catch(e){ console.warn('读取数据失败',e); }
+  return null;
+}
+function saveData(){
+  try{
+    localStorage.setItem(STORE_KEY,JSON.stringify({
+      profiles, trash, trashSeq, catSeq, categories,
+      savedAt:Date.now()
+    }));
+  }catch(e){ console.warn('保存数据失败',e); }
+}
+// 初始数据清空：号码从 0 开始
+let profiles=[];
+let trash=[],trashSeq=1,undoItem=null,undoTimer=null;
+let recognized=[],ocrText='';
+let activeTag='全部',keyword='',editPhone='',editIdx=-1,addPhone='',menuPhone='',odPhone='';
+let theme=localStorage.getItem('biz_theme')||'mint';
+
+function hexAlpha(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+
+// ---------- 主题色（纯色，无渐变） ----------
+function applyTheme(key){
+  const t=THEMES.find(x=>x.key===key)||THEMES[0];
+  theme=t.key;localStorage.setItem('biz_theme',theme);
+  const r=document.documentElement.style;
+  r.setProperty('--brand',t.brand);r.setProperty('--brand2',t.brand2);
+  r.setProperty('--brand-l',t.light);r.setProperty('--bg',t.bg);
+  r.setProperty('--tag-bg',hexAlpha(t.brand,.15));r.setProperty('--tag-ink',t.brand2);
+  renderThemeGrid();
+}
+function openTheme(){renderThemeGrid();document.getElementById('themeModal').classList.add('show')}
+function renderThemeGrid(){
+  document.getElementById('themeGrid').innerHTML=THEMES.map(t=>`
+    <div class="theme-card ${t.key===theme?'on':''}" onclick="applyTheme('${t.key}')">
+      <div class="theme-swatch"><i style="background:${t.brand2}"></i><i style="background:${t.brand}"></i><i style="background:${t.light}"></i></div>
+      <b>${t.name}</b><div class="ds">${t.ds}</div>
+    </div>`).join('');
+}
+
+// ---------- 类目 ----------
+function tagGray(name){return `<span class="tg-gray">${esc(name)}</span>`}
+function tagTheme(name,cls='tg-theme'){return `<span class="${cls}">${esc(name)}</span>`}
+function renderFilters(){
+  const f=document.getElementById('filters');
+  let html=`<div class="chip ${activeTag==='全部'?'on':''}" data-t="全部">全部</div>`;
+  categories.forEach(c=>{
+    const isHot=c.name==='拉新送卡';
+    html+=`<div class="chip ${isHot?'hot':''} ${activeTag===c.name?'on':''}" data-t="${esc(c.name)}">${esc(c.name)}</div>`;
+  });
+  html+=`<div class="chip manage" id="manageChip">＋ 管理</div>`;
+  f.innerHTML=html;
+  f.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=()=>{activeTag=c.dataset.t;renderFilters();render()});
+  document.getElementById('manageChip').onclick=openCat;
+}
+function openCat(){renderCatList();document.getElementById('catModal').classList.add('show')}
+function renderCatList(){
+  document.getElementById('catList').innerHTML=categories.map(c=>`
+    <div class="cat-row"><input value="${esc(c.name)}" onblur="renameCat(${c.id},this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+      <button class="del" onclick="askDelCat(${c.id})">删除</button>
+    </div>`).join('');
+}
+function renameCat(id,val){
+  val=val.trim();const c=categories.find(x=>x.id===id);if(!c||!val||val===c.name){renderCatList();return}
+  if(categories.some(x=>x.name===val&&x.id!==id)){alert('类目名重复');renderCatList();return}
+  const old=c.name;c.name=val;
+  profiles.forEach(p=>{
+    p.bizs.forEach(b=>b.tags=b.tags.map(t=>t===old?val:t));
+    p.cats=(p.cats||[]).map(t=>t===old?val:t);
+  });
+  if(activeTag===old)activeTag=val;
+  renderCatList();renderFilters();render();
+}
+function addCat(){
+  const el=document.getElementById('newCat'),val=el.value.trim();
+  if(!val){return}
+  if(categories.some(c=>c.name===val)){alert('类目已存在');return}
+  categories.push({id:catSeq++,name:val});
+  el.value='';renderCatList();renderFilters();render();
+}
+function askDelCat(id){
+  const c=categories.find(x=>x.id===id);
+  showConfirm('删除类目「'+c.name+'」？','已有业务会保留，只去掉这个标签；删错可从回收站恢复（连标签一起回来）。',()=>{
+    const affected=[],catsAffected=[];
+    profiles.forEach(p=>{
+      p.bizs.forEach((b,i)=>{if(b.tags.includes(c.name))affected.push({phone:p.phone,bizIdx:i})});
+      if((p.cats||[]).includes(c.name))catsAffected.push(p.phone);
+    });
+    const item={type:'cat',cat:{...c},affected,catsAffected};
+    pushTrash(item);undoItem=item;
+    categories=categories.filter(x=>x.id!==id);
+    profiles.forEach(p=>{
+      p.bizs.forEach(b=>b.tags=b.tags.filter(t=>t!==c.name));
+      p.cats=(p.cats||[]).filter(t=>t!==c.name);
+    });
+    if(activeTag===c.name)activeTag='全部';
+    closeModal('confirmModal');renderCatList();renderFilters();render();flashUndo('类目 '+c.name);
+  });
+}
+
+// ---------- 类目互斥：只提醒，不自动改 ----------
+function checkExclusive(tags){
+  for(const pair of EXCLUSIVE){
+    if(tags.includes(pair[0])&&tags.includes(pair[1])){
+      alert('提醒：「'+pair[0]+'」和「'+pair[1]+'」通常是互斥的（送卡=我们垫付一部分，开号=客户全自费；FTTR撤单后改普通宽带）。已按你的选择保留，请自己确认。');
+      return;
+    }
+  }
+}
+
+// ---------- 回收站 & 撤销 ----------
+function pushTrash(item){
+  item.id=trashSeq++;
+  item.at=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+  trash.push(item);
+  if(trash.length>10)trash.shift();
+}
+function flashUndo(label){
+  const bar=document.getElementById('undoBar');
+  bar.querySelector('.u-txt').textContent='已删除：'+label;
+  bar.classList.add('show');
+  clearTimeout(undoTimer);
+  undoTimer=setTimeout(()=>{bar.classList.remove('show');undoItem=null},5000);
+}
+function doUndo(){
+  if(!undoItem)return;
+  restoreItem(undoItem);
+  trash=trash.filter(x=>x.id!==undoItem.id);
+  undoItem=null;document.getElementById('undoBar').classList.remove('show');
+  clearTimeout(undoTimer);renderCatList();renderFilters();render();
+}
+function restoreItem(item){
+  if(item.type==='phone'){
+    if(!profiles.some(p=>p.phone===item.profile.phone))profiles.unshift(item.profile);
+  }else if(item.type==='biz'){
+    const p=profiles.find(x=>x.phone===item.phone);
+    if(p){const i=Math.min(item.idx,p.bizs.length);p.bizs.splice(i,0,item.biz)}
+    else alert('原号码已被删除，请先从回收站恢复该号码');
+  }else if(item.type==='cat'){
+    if(!categories.some(c=>c.id===item.cat.id))categories.push(item.cat);
+    item.affected.forEach(({phone,bizIdx})=>{
+      const p=profiles.find(x=>x.phone===phone);
+      if(p&&p.bizs[bizIdx]&&!p.bizs[bizIdx].tags.includes(item.cat.name))p.bizs[bizIdx].tags.push(item.cat.name);
+    });
+    (item.catsAffected||[]).forEach(phone=>{
+      const p=profiles.find(x=>x.phone===phone);
+      if(p&&!p.cats.includes(item.cat.name))p.cats.push(item.cat.name);
+    });
+  }
+}
+function openTrash(){renderTrash();document.getElementById('trashModal').classList.add('show')}
+function renderTrash(){
+  const box=document.getElementById('trashList');
+  if(!trash.length){box.innerHTML='<div class="empty">回收站是空的</div>';return}
+  box.innerHTML=trash.slice().reverse().map(item=>{
+    let label='';
+    if(item.type==='phone')label='📱 号码 '+esc(item.profile.phone)+'（'+item.profile.bizs.length+' 笔业务）';
+    else if(item.type==='biz')label='📝 '+esc(item.biz.content.slice(0,16))+'（'+esc(item.phone)+'）';
+    else label='🏷️ 类目「'+esc(item.cat.name)+'」';
+    return `<div class="trash-row"><span>${label}<small>${item.at} 删除</small></span><button onclick="restoreTrash(${item.id})">恢复</button></div>`;
+  }).join('');
+}
+function restoreTrash(id){
+  const item=trash.find(x=>x.id===id);if(!item)return;
+  restoreItem(item);trash=trash.filter(x=>x.id!==id);
+  renderTrash();renderCatList();renderFilters();render();
+}
+function clearTrash(){trash=[];renderTrash()}
+
+// ---------- 渲染 ----------
+function filteredProfiles(){
+  return profiles.map(p=>{
+    let bizs=p.bizs;
+    if(activeTag!=='全部')bizs=bizs.filter(b=>b.tags.includes(activeTag));
+    if(keyword)bizs=p.phone.includes(keyword)?bizs:[];
+    return {phone:p.phone,bizs,all:p.bizs,openDate:p.openDate,cats:profileCats(p)};
+  }).filter(p=>p.bizs.length>0);
+}
+function renderStats(){
+  let biz=0,self=0,acct=0;
+  profiles.forEach(p=>p.bizs.forEach(b=>{biz++;if(b.source==='self')self+=b.prepaid||0;if(b.source==='acct')acct+=b.prepaid||0}));
+  document.getElementById('sPhone').textContent=profiles.length;
+  document.getElementById('sBiz').textContent=biz;
+  document.getElementById('sSelf').textContent=self;
+  document.getElementById('sAcct').textContent=acct;
+  document.getElementById('sharebar').classList.toggle('show',activeTag==='拉新送卡');
+}
+function bizTagHTML(name,cancelled){
+  return `<span class="tg-theme biz-tag ${cancelled?'dim':''}">${esc(name)}</span>`;
+}
+// 号码下方类目 = 该号码所有非撤单业务的标签汇总（去重、按出现顺序），与业务下勾选保持一致
+function profileCats(p){
+  const out=[];
+  (p.bizs||[]).forEach(b=>{
+    if(b.status==='已撤单')return;
+    (b.tags||[]).forEach(t=>{if(!out.includes(t))out.push(t)});
+  });
+  return out;
+}
+function bizHTML(b,idx,phone){
+  const pre=b.prepaid?`<span class="pre ${b.source||'other'}">垫付${b.prepaid}${b.source==='self'?' ·我垫付':b.source==='acct'?' ·资金账户':b.source==='other'?' ·其他':''}</span>`:'';
+  return `<div class="biz ${b.status==='已撤单'?'cancelled':''}" data-biz="${idx}" data-phone="${esc(phone)}">
+    <div class="biz-top"><div><div class="biz-name">${esc(b.content)}</div><div class="biz-time">${esc(b.time)}</div></div>
+      <span class="st ${b.status==='已撤单'?'cancel':'ok'}">${b.status}</span></div>
+    <div class="tags">${b.tags.map(t=>bizTagHTML(t,b.status==='已撤单')).join('')}</div>
+    <div class="biz-bot"><span class="amt">${b.amount} <small>元</small></span>${pre}
+      ${b.note?`<span class="nt">${esc(b.note)}</span>`:''}
+      <button class="editbtn" onclick="openEdit('${esc(phone)}',${idx})">修改</button></div>
+  </div>`;
+}
+function render(){
+  saveData();
+  renderStats();
+  const data=filteredProfiles(),box=document.getElementById('list');
+  if(!profiles.length){
+    box.innerHTML='<div class="empty"><span class="big">📋</span>还没有记录<br>点右下角「＋」用截图 / 文字识别，或手动添加</div>';
+    return;
+  }
+  if(!data.length){box.innerHTML='<div class="empty">没有符合条件的号码</div>';return}
+  box.innerHTML=data.map(p=>{
+    const catsHTML=p.cats.length?p.cats.map(t=>tagGray(t)).join(''):'<span class="cats-empty">展开业务选好类目后，这里自动显示</span>';
+    return `<div class="profile" data-phone="${esc(p.phone)}">
+      <div class="p-head"><div class="p-avatar">${esc(p.phone.slice(-4))}</div>
+        <div class="p-meta"><div class="p-phone">${esc(p.phone)}</div>
+          <div class="p-sum">开号：${esc(p.openDate||'未填写')}<span class="od-edit" data-p="${esc(p.phone)}">修改</span></div>
+          <div class="p-cats">${catsHTML}</div></div>
+        <div class="p-arrow">›</div></div>
+      <div class="p-body">${p.bizs.map((b,i)=>bizHTML(b,p.all.indexOf(b),p.phone)).join('')}
+        <button class="addbiz" onclick="openAdd('${esc(p.phone)}')">+ 给这个号码添加业务</button></div>
+    </div>`;
+  }).join('');
+  bindCards();
+}
+
+// ---------- 展开 & 长按（点击与长按彻底分离） ----------
+function bindLongPress(el,onLong){
+  let timer=null,fired=false;
+  const start=()=>{fired=false;clearTimeout(timer);timer=setTimeout(()=>{fired=true;onLong()},550)};
+  const cancel=()=>{clearTimeout(timer)};
+  el.addEventListener('touchstart',start,{passive:true});
+  el.addEventListener('touchend',cancel);
+  el.addEventListener('touchmove',cancel,{passive:true});
+  el.addEventListener('mousedown',start);
+  el.addEventListener('mouseup',cancel);
+  el.addEventListener('mouseleave',cancel);
+  el.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(timer);if(!fired){fired=true;onLong()}});
+}
+function toggleCard(phone){
+  const card=[...document.querySelectorAll('.profile')].find(c=>c.dataset.phone===phone);
+  if(!card)return;
+  card.querySelector('.p-body').classList.toggle('open');
+  card.querySelector('.p-arrow').classList.toggle('open');
+}
+function bindCards(){
+  document.querySelectorAll('.profile').forEach(card=>{
+    const head=card.querySelector('.p-head'),arrow=card.querySelector('.p-arrow');
+    arrow.addEventListener('click',e=>{e.stopPropagation();toggleCard(card.dataset.phone)});
+    bindLongPress(head,()=>askPhoneMenu(card.dataset.phone));
+    const od=card.querySelector('.od-edit');
+    if(od)od.addEventListener('click',e=>{e.stopPropagation();openOD(card.dataset.phone)});
+  });
+  document.querySelectorAll('.biz').forEach(biz=>{
+    bindLongPress(biz,()=>askDelBiz(biz.dataset.phone,Number(biz.dataset.biz)));
+  });
+}
+
+// ---------- 号码操作 / 开号时间 ----------
+function askPhoneMenu(phone){
+  menuPhone=phone;document.getElementById('menuLabel').textContent=phone;
+  document.getElementById('menuModal').classList.add('show');
+}
+function menuToggle(){toggleCard(menuPhone);closeModal('menuModal')}
+function menuOpenDate(){closeModal('menuModal');openOD(menuPhone)}
+function menuDel(){closeModal('menuModal');askDelPhone(menuPhone)}
+function openOD(phone){
+  const p=profiles.find(x=>x.phone===phone);if(!p)return;
+  odPhone=phone;document.getElementById('odLabel').textContent=phone;
+  document.getElementById('odDate').value=p.openDate||'';
+  document.getElementById('openDateModal').classList.add('show');
+}
+function saveOpenDate(){
+  const p=profiles.find(x=>x.phone===odPhone);
+  if(p)p.openDate=document.getElementById('odDate').value.trim();
+  closeModal('openDateModal');render();
+}
+
+// ---------- 删除 ----------
+function askDelPhone(phone){
+  const p=profiles.find(x=>x.phone===phone);if(!p)return;
+  showConfirm('删除号码 '+phone+'？','会同时移走这个号码下全部 '+p.bizs.length+' 笔业务。删错可点底部「撤销」或到右上角 🗑️ 整包恢复。',()=>{
+    const item={type:'phone',profile:JSON.parse(JSON.stringify(p))};
+    pushTrash(item);undoItem=item;
+    profiles=profiles.filter(x=>x.phone!==phone);
+    closeModal('confirmModal');render();flashUndo('号码 '+phone);
+  });
+}
+function askDelBiz(phone,idx){
+  const p=profiles.find(x=>x.phone===phone);if(!p||!p.bizs[idx])return;
+  const b=p.bizs[idx];
+  showConfirm('删除这笔业务？','「'+b.content.slice(0,14)+'」会被移走，可撤销或从回收站恢复。',()=>{
+    const item={type:'biz',phone,biz:JSON.parse(JSON.stringify(b)),idx};
+    pushTrash(item);undoItem=item;
+    p.bizs.splice(idx,1);
+    closeModal('confirmModal');render();flashUndo('一笔业务');
+  });
+}
+function delBizFromEdit(){const phone=editPhone,idx=editIdx;closeModal('editModal');askDelBiz(phone,idx)}
+
+// ---------- 业务编辑 ----------
+function initTagPick(el){el.innerHTML=categories.map(c=>tagTheme(c.name)).join('');el.querySelectorAll('.tg-theme').forEach(t=>t.onclick=()=>t.classList.toggle('sel'))}
+function openEdit(phone,idx){
+  editPhone=phone;editIdx=idx;
+  const b=profiles.find(p=>p.phone===phone).bizs[idx];
+  document.getElementById('editPhoneLabel').textContent=phone;
+  document.getElementById('eContent').value=b.content;document.getElementById('eAmount').value=b.amount;
+  document.getElementById('eStatus').value=b.status;document.getElementById('ePrepaid').value=b.prepaid||'';
+  document.getElementById('eSource').value=b.source||'';document.getElementById('eNote').value=b.note||'';
+  const tp=document.getElementById('eTags');initTagPick(tp);
+  tp.querySelectorAll('.tg-theme').forEach(t=>t.classList.toggle('sel',b.tags.includes(t.textContent)));
+  document.getElementById('editModal').classList.add('show');
+}
+function saveEdit(){
+  const b=profiles.find(p=>p.phone===editPhone).bizs[editIdx];
+  b.content=document.getElementById('eContent').value.trim()||b.content;
+  b.amount=Number(document.getElementById('eAmount').value)||0;
+  b.status=document.getElementById('eStatus').value;
+  b.prepaid=Number(document.getElementById('ePrepaid').value)||0;
+  b.source=document.getElementById('eSource').value;
+  b.note=document.getElementById('eNote').value.trim();
+  b.tags=[...document.querySelectorAll('#eTags .tg-theme.sel')].map(t=>t.textContent);
+  checkExclusive(b.tags);
+  closeModal('editModal');render();
+}
+function openAdd(phone){
+  addPhone=phone;document.getElementById('addPhoneLabel').textContent=phone;
+  const tp=document.getElementById('aTags');initTagPick(tp);tp.querySelectorAll('.tg-theme').forEach(t=>t.classList.remove('sel'));
+  ['aContent','aAmount','aTime','aPrepaid','aNote'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('aSource').value='';document.getElementById('addModal').classList.add('show');
+}
+function saveAdd(){
+  const p=profiles.find(x=>x.phone===addPhone);
+  const tags=[...document.querySelectorAll('#aTags .tg-theme.sel')].map(t=>t.textContent);
+  checkExclusive(tags);
+  p.bizs.push({content:document.getElementById('aContent').value.trim()||'未填写业务',
+    time:document.getElementById('aTime').value.trim()||'2026-12-13 12:00',
+    amount:Number(document.getElementById('aAmount').value)||0,
+    tags,
+    prepaid:Number(document.getElementById('aPrepaid').value)||0,
+    source:document.getElementById('aSource').value,
+    note:document.getElementById('aNote').value.trim(),status:'成功'});
+  closeModal('addModal');render();
+}
+function openNewPhone(){document.getElementById('nPhone').value='';document.getElementById('nDate').value='';document.getElementById('newModal').classList.add('show')}
+function saveNewPhone(){
+  const v=document.getElementById('nPhone').value.trim();
+  if(!/^1\d{10}$/.test(v)){alert('请输入 11 位手机号');return}
+  if(profiles.some(p=>p.phone===v)){alert('这个号码档案已存在');return}
+  profiles.unshift({phone:v,openDate:document.getElementById('nDate').value.trim(),cats:[],bizs:[]});
+  closeModal('newModal');render();
+}
+
+// ---------- 右下角+ 三选一入口 ----------
+function openEntry(){document.getElementById('entryModal').classList.add('show')}
+function goCapture(){closeModal('entryModal');document.getElementById('captureModal').classList.add('show')}
+function goText(){closeModal('entryModal');document.getElementById('textModal').classList.add('show')}
+function goManual(){closeModal('entryModal');openNewPhone()}
+
+// ---------- OCR（Tesseract.js 本地识别） ----------
+function loadTesseract(cb){
+  if(window.Tesseract){cb(true);return}
+  // 优先本地引擎（随页面一起发布，不依赖境外 CDN）
+  const s=document.createElement('script');
+  s.src='ocr/tesseract.min.js';
+  s.onload=()=>cb(true);
+  s.onerror=()=>{
+    // 本地加载失败再退回 CDN（境外网络可用时）
+    const s2=document.createElement('script');
+    s2.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s2.onload=()=>cb(true);s2.onerror=()=>cb(false);
+    document.head.appendChild(s2);
+  };
+  document.head.appendChild(s);
+}
+function setOcr(txt){const el=document.getElementById('ocrStatus');el.textContent=txt;el.classList.add('show')}
+function runOCR(){
+  const file=document.getElementById('captureFile').files[0];
+  if(!file){setOcr('请先选一张截图');return}
+  setOcr('正在加载识别引擎…');
+  loadTesseract(async ok=>{
+    if(!ok){setOcr('识别引擎加载失败（可能无网络），请改用「粘贴文字」或「手动填写」。');return}
+    setOcr('正在识别文字（首次加载中文语言包，请稍候）…');
+    try{
+      // 关键：所有资源指向本地 ocr/ 目录，不走境外 CDN
+      const BASE=(location.pathname.replace(/\/[^/]*$/,'')+'/').replace(/\/+/g,'/');
+      const {data}=await Tesseract.recognize(file,'chi_sim',{
+        workerPath: BASE+'ocr/worker.min.js',
+        corePath: BASE+'ocr/',
+        langPath: BASE+'ocr/tessdata',
+        logger:m=>{if(m.status==='recognizing text')setOcr('识别中 '+Math.round(m.progress*100)+'%')}
+      });
+      ocrText=data.text||'';
+      if(!ocrText.trim()){setOcr('没识别到文字，请换张更清晰的截图，或改用手动填写。');return}
+      setOcr('识别完成，正在提取号码和业务…');
+      parseAndConfirm(ocrText);
+    }catch(e){setOcr('识别失败：'+e.message+'。请改用「粘贴文字」或「手动填写」。')}
+  });
+}
+
+// ---------- 文本解析引擎 ----------
+function normDate(s){
+  const m=String(s||'').match(/20\d{2}[-/年.](\d{1,2})[-/月.](\d{1,2})/);
+  if(!m)return '';
+  return m[0].slice(0,4)+'-'+String(m[1]).padStart(2,'0')+'-'+String(m[2]).padStart(2,'0');
+}
+function detectTags(seg){
+  const tags=[];
+  if(/FTTR|FITR/i.test(seg))tags.push('FTTR');
+  if(/普通宽带|宽带|\d+M宽带/.test(seg))tags.push('普通宽带');
+  if(/光猫/.test(seg))tags.push('光猫');
+  if(/机顶盒|高清|影视/.test(seg))tags.push('机顶盒');
+  if(/预存/.test(seg))tags.push('预存');
+  if(/权益|会员/.test(seg))tags.push('权益');
+  if(/拉新|送卡/.test(seg))tags.push('拉新送卡');
+  if(/充值|话费/.test(seg)&&!/预存/.test(seg))tags.push('充值');
+  if(!tags.length&&/套餐|开号|新入网/.test(seg))tags.push('开号');
+  return [...new Set(tags)];
+}
+function parseText(text){
+  const out=[];
+  // OCR 常把中文拆成单字+空格（如"拉 新 送 卡"），合并中文之间的空格；不动数字与单位
+  text=String(text||'').replace(/([\u4e00-\u9fa5])\s+(?=[\u4e00-\u9fa5])/g,'$1');
+  const re=/1\d{10}/g;let m,pts=[];
+  while((m=re.exec(text))!==null)pts.push({phone:m[0],idx:m.index});
+  if(!pts.length)return out;
+  pts.forEach((pt,i)=>{
+    const start=pt.idx,end=i<pts.length-1?pts[i+1].idx:text.length;
+    const seg=text.slice(start,end);
+    const tm=seg.match(/20\d{2}[-/年.]\d{1,2}[-/月.]\d{1,2}日?(\s*\d{1,2}:\d{2}(:\d{2})?)?/);
+    const fullTime=tm?tm[0].replace(/年|月/g,'-').replace(/日/g,''):'';
+    const openDate=normDate(fullTime);
+    const am=seg.match(/(\d+(?:\.\d+)?)\s*元/);
+    const amount=am?Number(am[1]):0;
+    const tags=detectTags(seg);
+    let content=seg.replace(/1\d{10}/g,'')
+      .replace(/20\d{2}[-/年.]\d{1,2}[-/月.]\d{1,2}日?(\s*\d{1,2}:\d{2}(:\d{2})?)?/g,'')
+      .replace(/\s+/g,' ').trim();
+    content=content.slice(0,90)||'未识别业务内容';
+    const status=/撤单|取消|退单/.test(seg)?'已撤单':'成功';
+    out.push({phone:pt.phone,openDate,bizs:[{content,amount,time:fullTime||openDate||'',tags,status}]});
+  });
+  return out;
+}
+function parseAndConfirm(text){
+  if(text===undefined)text=document.getElementById('pasteText').value;
+  if(!text||!text.trim()){alert('没有内容，请先粘贴文字或上传截图');return}
+  recognized=parseText(text);
+  if(!recognized.length){alert('没找到手机号。请检查内容格式，或改用手动填写。');return}
+  renderRecognized();
+  closeModal('textModal');closeModal('captureModal');
+  document.getElementById('recognizeModal').classList.add('show');
+}
+function renderRecognized(){
+  document.getElementById('recList').innerHTML=recognized.map((r,i)=>`
+    <div class="rec-card"><h4>号码 ${i+1}</h4>
+      <div class="twocol">
+        <div class="formrow"><label>手机号</label><input value="${esc(r.phone)}" oninput="recognized[${i}].phone=this.value"></div>
+        <div class="formrow"><label>开号时间</label><input value="${esc(r.openDate)}" oninput="recognized[${i}].openDate=this.value"></div>
+      </div>
+      ${r.bizs.map((b,j)=>`
+        <div class="formrow"><label>业务内容</label><input value="${esc(b.content)}" oninput="recognized[${i}].bizs[${j}].content=this.value"></div>
+        <div class="twocol">
+          <div class="formrow"><label>金额（元）</label><input type="number" value="${b.amount}" oninput="recognized[${i}].bizs[${j}].amount=Number(this.value)||0"></div>
+          <div class="formrow"><label>办理时间</label><input value="${esc(b.time)}" oninput="recognized[${i}].bizs[${j}].time=this.value"></div>
+        </div>
+        <div class="formrow"><label>类目（逗号分隔）</label><input value="${esc(b.tags.join(','))}" oninput="recognized[${i}].bizs[${j}].tags=this.value.split(',').map(x=>x.trim()).filter(Boolean)"></div>
+        <div class="formrow"><label>状态</label><select onchange="recognized[${i}].bizs[${j}].status=this.value"><option ${b.status==='成功'?'selected':''}>成功</option><option ${b.status==='已撤单'?'selected':''}>已撤单</option></select></div>
+      `).join('')}
+    </div>`).join('');
+}
+function confirmRecognized(){
+  let added=0,skipped=0;
+  recognized.forEach(r=>{
+    const phone=String(r.phone||'').trim();
+    if(!/^1\d{10}$/.test(phone)){skipped++;return}
+    if(profiles.some(p=>p.phone===phone)){skipped++;return}
+    profiles.unshift({phone,openDate:r.openDate||'',cats:[],
+      bizs:r.bizs.map(b=>({content:b.content||'未填写业务',amount:b.amount||0,time:b.time||'',
+        tags:b.tags||[],prepaid:0,source:'',note:'',status:b.status||'成功'}))});
+    added++;
+  });
+  recognized=[];closeModal('recognizeModal');render();
+  if(skipped)alert('已入库 '+added+' 个号码，跳过 '+skipped+' 个（号码格式不对或已存在）。');
+}
+
+// ---------- 确认框 ----------
+function showConfirm(title,desc,fn){
+  document.getElementById('cfTitle').textContent=title;
+  document.getElementById('cfDesc').textContent=desc;
+  document.getElementById('cfOk').onclick=fn;
+  document.getElementById('confirmModal').classList.add('show');
+}
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+
+// ---------- 长图 ----------
+function openPoster(){
+  const data=filteredProfiles(),phones=data.length,bizs=data.reduce((s,p)=>s+p.bizs.length,0);
+  document.getElementById('posterBox').innerHTML=`
+    <div class="ph"><h3>业务明细 · 拉新送卡</h3><p>统计范围：2026-12　|　${phones} 个号码 · ${bizs} 笔业务</p></div>
+    <div class="pstat"><div><b>${phones}</b><br>号码数</div><div><b>${bizs}</b><br>业务笔数</div></div>
+    ${data.map(p=>`<div class="prow"><span class="pn">${esc(p.phone)}</span>
+      ${p.bizs.map(b=>`<div style="padding:4px 0 4px 8px;border-left:2px solid var(--tag-bg);margin-top:4px">
+        ${esc(b.content)}　${b.amount}元${b.note?'　备注：'+esc(b.note):''}</div>`).join('')}</div>`).join('')}
+    <div class="pf">— 由手机号业务记录工具生成 · 只读 —</div>`;
+  document.getElementById('posterModal').classList.add('show');
+}
+document.getElementById('kw').oninput=e=>{keyword=e.target.value.trim();render()};
+loadData();
+renderFilters();applyTheme(theme);render();
+</script>
+</body>
+</html>
