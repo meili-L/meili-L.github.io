@@ -995,7 +995,7 @@ function openPoster(){
     <div class="pstat"><div><b>${phones}</b><br>号码数</div><div><b>${bizs}</b><br>业务笔数</div></div>
     ${data.map(p=>`<div class="prow"><span class="pn">${esc(p.phone)}</span>
       ${p.bizs.map(b=>`<div style="padding:4px 0 4px 8px;border-left:2px solid var(--tag-bg);margin-top:4px">
-        <span style="display:inline-block;background:var(--tag-bg);color:var(--tag-ink);font-weight:700;font-size:11px;padding:2px 7px;border-radius:6px;margin-right:6px">🕒 ${esc(bizDate(b)||bizDate(p.openDate)||'未填写')}</span>
+        <span style="display:inline-block;background:var(--tag-bg);color:var(--tag-ink);font-weight:700;font-size:11px;padding:2px 7px;border-radius:6px;margin-right:6px">🕒 ${esc(bizDate(p.openDate)||'未填写')}</span>
         <b style="color:var(--brand2)">${b.amount}元</b>　${esc(b.content)}${b.note?'　备注：'+esc(b.note):''}</div>`).join('')}</div>`).join('')}
     <div class="pf">— 由通信人便捷记账工具生成 · 只读 —</div>`;
   document.getElementById('posterImgWrap').style.display='none';
@@ -1012,7 +1012,7 @@ function makePosterImage(){
   const ink='#1f2430',sub='#7a8394',line='#e8ecf2',cardBg='#f5f8fa';
   const font='-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
   const meas=document.createElement('canvas').getContext('2d'); // 统一测量，布局与绘制共用
-  function timeText(b,openDate){return bizDate(b)||bizDate(openDate)||'未填写'}
+  function timeText(b,openDate){return bizDate(openDate)||'未填写'} // 只显示录入的主号开号时间，不用业务(副卡)默认时间
   function wrapText(text,fontStr,maxW){
     meas.font=fontStr;const lines=[];let cur='';
     for(const ch of String(text)){
