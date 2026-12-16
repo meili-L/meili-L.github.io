@@ -1078,24 +1078,23 @@ function makePosterImage(){
         const tw=Math.min(x.measureText(tLabel).width+18,W-pad*2-36);
         x.fillStyle=brandBar;roundRect(pad+18,ly,tw,28,8,brandBar,null);
         x.fillStyle='#fff';x.font='18px '+font;x.fillText(tLabel,pad+18+9,ly+5);
-        // 业务名 + 金额：数字（金额）深蓝
+        // 金额前置：紧跟时间徽章，深蓝加粗
+        const amount=(b.amount||0)+'元';
+        x.fillStyle=brand;x.font='bold 24px '+font;
+        let tx=pad+18+tw+12;
+        const aw=x.measureText(amount).width;
+        x.fillText(amount,tx,ly+2);
+        tx+=aw+10; // 业务内容从金额右侧开始
+        // 业务内容（可换行），从金额右侧开始排布
         x.font='24px '+font;
         const content=(b.content||'')+'　';
-        const amount=(b.amount||0)+'元';
-        const tx=pad+18+tw+12;
-        // 先画业务名（可换行），再在末尾追加金额
         const maxW=W-pad-18-tx;
         let cur='',yy2=ly+2;
         for(const ch of content){
           if(x.measureText(cur+ch).width>maxW){x.fillStyle=ink;x.fillText(cur,tx,yy2);cur=ch;yy2+=lineH}
           else cur+=ch;
         }
-        // 金额紧跟最后一段
         x.fillStyle=ink;x.fillText(cur,tx,yy2);
-        const afterContent=x.measureText(cur).width;
-        x.fillStyle=brand;x.font='bold 24px '+font;
-        if(tx+afterContent+x.measureText(amount).width<=W-pad-18){x.fillText(amount,tx+afterContent,yy2)}
-        else{x.fillText(amount,tx,yy2+lineH);yy2+=lineH}
         ly+=Math.max(lineH*2,64);
       }else{
         x.fillStyle=sub;x.font='19px '+font;x.fillText(l.v,pad+22,ly);ly+=24;
