@@ -1005,91 +1005,114 @@ function openPoster(){
 // ---------- 生成真实长图（纯 Canvas，零依赖） ----------
 function makePosterImage(){
   const data=filteredProfiles(),phones=data.length,bizs=data.reduce((s,p)=>s+p.bizs.length,0);
-  const W=750,pad=36,lineH=34;
-  // 先按行估算高度
-  const rows=[];
-  rows.push({t:'title',phones,bizs});rows.push({t:'stat',phones,bizs});
-  data.forEach(p=>{
-    rows.push({t:'phone',v:p.phone});
-    if(!p.bizs.length)rows.push({t:'note',v:'（暂无业务）'});
-    p.bizs.forEach(b=>{rows.push({t:'biz',b});if(b.note)rows.push({t:'note',v:'备注：'+b.note})});
+  const W=750,pad=32,lineH=32;
+  const cs=getComputedStyle(document.documentElement);
+  const brand=(cs.getPropertyValue('--brand2').trim()||'#0D405B');   // 深蓝：数字统一用此色
+  const brandBar=(cs.getPropertyValue('--brand').trim()||'#37CCA3'); // 顶部色条/徽章底仍用主题绿
+  const ink='#1f2430',sub='#7a8394',line='#e8ecf2',cardBg='#f5f8fa';
+  const font='-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+  // 严格按业务记录里的办理时间取年月日，取不到则显示"未填写"，绝不自行编造
+  function timeText(b){return bizDate(b)||'未填写'}
+  // 先构建所有卡片的行结构，便于精确算高
+  const cards=data.map(p=>{
+    const lines=[];
+    if(!p.bizs.length){lines.push({t:'note',v:'（暂无业务）'})}
+    p.bizs.forEach(b=>{
+      lines.push({t:'biz',b});
+      if(b.note)lines.push({t:'note',v:'备注：'+b.note});
+    });
+    return {phone:p.phone,lines};
   });
-  rows.push({t:'foot'});
-  let H=pad*2+20;
-  rows.forEach(r=>{
-    if(r.t==='title')H+=90;
-    else if(r.t==='stat')H+=110;
-    else if(r.t==='phone')H+=lineH+22;
-    else if(r.t==='biz')H+=Math.max(lineH*2,70);
-    else if(r.t==='note')H+=26;
-    else if(r.t==='foot')H+=54;
+  // 估算高度
+  let H=pad*2+16+90+110;
+  cards.forEach(card=>{
+    H+=46+18; // 号码行 + 卡片内上边距
+    card.lines.forEach(l=>{
+      if(l.t==='biz')H+=Math.max(lineH*2,64);
+      else H+=24;
+    });
+    H+=16+16; // 卡片下边距 + 卡片间距
   });
+  H+=54;
   const c=document.createElement('canvas'),scale=2;
   c.width=W*scale;c.height=H*scale;
-  const x=c.getContext('2d');x.scale(scale,scale);
-  const brand=getComputedStyle(document.documentElement).getPropertyValue('--brand').trim()||'#37CCA3';
-  const ink='#1f2430',sub='#7a8394',line='#eceff5';
-  const roundRect=(xx,yy,w,h,r)=>{x.beginPath();x.moveTo(xx+r,yy);x.arcTo(xx+w,yy,xx+w,yy+h,r);x.arcTo(xx+w,yy+h,xx,yy+h,r);x.arcTo(xx,yy+h,xx,yy,r);x.arcTo(xx,yy,xx+w,yy,r);x.closePath();x.fill()};
+  const x=c.getContext('2d');x.scale(scale,scale);x.textBaseline='top';
+  const roundRect=(xx,yy,w,h,r,fill,stroke)=>{
+    x.beginPath();x.moveTo(xx+r,yy);x.arcTo(xx+w,yy,xx+w,yy+h,r);x.arcTo(xx+w,yy+h,xx,yy+h,r);
+    x.arcTo(xx,yy+h,xx,yy,r);x.arcTo(xx,yy,xx+w,yy,r);x.closePath();
+    if(fill){x.fillStyle=fill;x.fill()}
+    if(stroke){x.strokeStyle=stroke;x.lineWidth=1;x.stroke()}
+  };
   x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
-  // 顶部色条
-  x.fillStyle=brand;x.fillRect(0,0,W,10);
+  x.fillStyle=brandBar;x.fillRect(0,0,W,10);
   let y=pad+10;
-  x.textBaseline='top';
-  rows.forEach(r=>{
-    if(r.t==='title'){
-      x.fillStyle=ink;x.font='bold 40px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
-      x.fillText('业务明细 · 拉新送卡',pad,y);y+=52;
-      x.fillStyle=sub;x.font='22px -apple-system,"PingFang SC",sans-serif';
-      x.fillText('统计范围：2026-12　|　'+r.phones+' 个号码 · '+r.bizs+' 笔业务',pad,y);y+=44;
-      x.fillStyle=line;x.fillRect(pad,y,W-pad*2,2);y+=16;
-    }else if(r.t==='stat'){
-      const boxW=(W-pad*2-20)/2,h=80;
-      x.fillStyle='rgba(55,204,163,.10)';
-      roundRect(pad,y,boxW,h,14);roundRect(pad+boxW+20,y,boxW,h,14);
-      x.fillStyle=brand;x.font='bold 40px -apple-system,sans-serif';
-      x.textAlign='center';x.fillText(String(r.phones),pad+boxW/2,y+10);x.fillText(String(r.bizs),pad+boxW+20+boxW/2,y+10);
-      x.fillStyle=sub;x.font='20px -apple-system,sans-serif';
-      x.fillText('号码数',pad+boxW/2,y+54);x.fillText('业务笔数',pad+boxW+20+boxW/2,y+54);
-      x.textAlign='left';y+=h+18;
-    }else if(r.t==='phone'){
-      x.fillStyle=brand;x.font='bold 30px -apple-system,sans-serif';
-      x.fillText(r.v,pad,y);y+=lineH+6;
-      x.fillStyle=line;x.fillRect(pad,y-4,W-pad*2,1);y+=8;
-    }else if(r.t==='biz'){
-      const b=r.b;
-      x.font='18px -apple-system,sans-serif';
-      const timeLabel='🕒 '+(b.time||'未填写');
-      const tw=Math.min(x.measureText(timeLabel).width+16,W-pad*2);
-      x.fillStyle=brand;roundRect(pad,y,tw,30,8);
-      x.fillStyle='#fff';x.fillText(timeLabel,pad+8,y+6);
-      x.fillStyle=ink;x.font='24px -apple-system,"PingFang SC",sans-serif';
-      const txt=(b.content||'')+'　'+(b.amount||0)+'元';
-      const tx=pad+tw+12;
-      wrapText(x,txt,tx,y+2,W-pad-tx,32);y+=Math.max(lineH*2,70);
-    }else if(r.t==='note'){
-      x.fillStyle=sub;x.font='20px -apple-system,"PingFang SC",sans-serif';
-      x.fillText(r.v,pad+8,y);y+=26;
-    }else if(r.t==='foot'){
-      y+=10;x.fillStyle=line;x.fillRect(pad,y,W-pad*2,1);y+=16;
-      x.fillStyle='#b0b7c6';x.font='20px -apple-system,sans-serif';x.textAlign='center';
-      x.fillText('— 由通信人便捷记账工具生成 · 只读 —',W/2,y);x.textAlign='left';
-    }
+  // 标题
+  x.fillStyle=ink;x.font='bold 40px '+font;x.fillText('业务明细 · 拉新送卡',pad,y);y+=52;
+  x.fillStyle=sub;x.font='22px '+font;
+  x.fillText('统计范围：2026-12　|　'+phones+' 个号码 · '+bizs+' 笔业务',pad,y);y+=40;
+  x.fillStyle=line;x.fillRect(pad,y,W-pad*2,2);y+=18;
+  // 统计格：数字深蓝
+  const boxW=(W-pad*2-20)/2,h=84;
+  roundRect(pad,y,boxW,h,14,'rgba(13,64,91,.07)','#d7e3e5');
+  roundRect(pad+boxW+20,y,boxW,h,14,'rgba(13,64,91,.07)','#d7e3e5');
+  x.fillStyle=brand;x.font='bold 42px '+font;x.textAlign='center';
+  x.fillText(String(phones),pad+boxW/2,y+8);x.fillText(String(bizs),pad+boxW+20+boxW/2,y+8);
+  x.fillStyle=sub;x.font='20px '+font;
+  x.fillText('号码数',pad+boxW/2,y+54);x.fillText('业务笔数',pad+boxW+20+boxW/2,y+54);
+  x.textAlign='left';y+=h+22;
+  // 每个号码一个卡片格子：号码与业务同格，明显区分归属
+  cards.forEach(card=>{
+    let cardH=18+42; // 上边距+号码行
+    card.lines.forEach(l=>{ cardH += (l.t==='biz')?Math.max(lineH*2,64):24 });
+    cardH+=14;
+    roundRect(pad,y,W-pad*2,cardH,14,cardBg,'#e3eaf0');
+    // 号码（深蓝大字）
+    x.fillStyle=brand;x.font='bold 30px '+font;
+    x.fillText(card.phone,pad+18,y+14);
+    let ly=y+14+42;
+    card.lines.forEach(l=>{
+      if(l.t==='biz'){
+        const b=l.b;
+        x.font='18px '+font;
+        const tLabel='🕒 '+timeText(b);           // 仅年月日
+        const tw=Math.min(x.measureText(tLabel).width+18,W-pad*2-36);
+        x.fillStyle=brandBar;roundRect(pad+18,ly,tw,28,8,brandBar,null);
+        x.fillStyle='#fff';x.font='18px '+font;x.fillText(tLabel,pad+18+9,ly+5);
+        // 业务名 + 金额：数字（金额）深蓝
+        x.font='24px '+font;
+        const content=(b.content||'')+'　';
+        const amount=(b.amount||0)+'元';
+        const tx=pad+18+tw+12;
+        // 先画业务名（可换行），再在末尾追加金额
+        const maxW=W-pad-18-tx;
+        let cur='',yy2=ly+2;
+        for(const ch of content){
+          if(x.measureText(cur+ch).width>maxW){x.fillStyle=ink;x.fillText(cur,tx,yy2);cur=ch;yy2+=lineH}
+          else cur+=ch;
+        }
+        // 金额紧跟最后一段
+        x.fillStyle=ink;x.fillText(cur,tx,yy2);
+        const afterContent=x.measureText(cur).width;
+        x.fillStyle=brand;x.font='bold 24px '+font;
+        if(tx+afterContent+x.measureText(amount).width<=W-pad-18){x.fillText(amount,tx+afterContent,yy2)}
+        else{x.fillText(amount,tx,yy2+lineH);yy2+=lineH}
+        ly+=Math.max(lineH*2,64);
+      }else{
+        x.fillStyle=sub;x.font='19px '+font;x.fillText(l.v,pad+22,ly);ly+=24;
+      }
+    });
+    y+=cardH+16;
   });
-  function wrapText(ctx,text,xx,yy,maxW,lh){
-    let lineStr='',yy2=yy;
-    for(const ch of String(text)){
-      if(ctx.measureText(lineStr+ch).width>maxW){ctx.fillText(lineStr,xx,yy2);lineStr=ch;yy2+=lh}
-      else lineStr+=ch;
-    }
-    if(lineStr)ctx.fillText(lineStr,xx,yy2);
-  }
+  // 页脚
+  x.fillStyle=line;x.fillRect(pad,y,W-pad*2,1);y+=16;
+  x.fillStyle='#aeb7c6';x.font='19px '+font;x.textAlign='center';
+  x.fillText('— 由通信人便捷记账工具生成 · 只读 —',W/2,y);x.textAlign='left';
   try{
     const url=c.toDataURL('image/png');
     const img=document.getElementById('posterImg');img.src=url;
     document.getElementById('posterImgWrap').style.display='block';
   }catch(e){alert('图片生成失败：'+e.message)}
 }
-
 // ---------- 备份导出 / 导入 ----------
 function openBackup(){
   const bizs=profiles.reduce((s,p)=>s+(p.bizs?p.bizs.length:0),0);
