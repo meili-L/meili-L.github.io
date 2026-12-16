@@ -456,7 +456,7 @@ function toggleSourceFilter(v){
 
 // 从业务办理时间里提取 YYYY-MM-DD（兼容 2026-12-13 / 2026/12/13 / 2026年12月13日）
 function bizDate(b){
-  const s=String((b&&b.time)||'');
+  const s=typeof b==='string'?b:String((b&&b.time)||'');
   const m=s.match(/(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
   if(!m)return '';
   return m[1]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0');
@@ -995,7 +995,7 @@ function openPoster(){
     <div class="pstat"><div><b>${phones}</b><br>号码数</div><div><b>${bizs}</b><br>业务笔数</div></div>
     ${data.map(p=>`<div class="prow"><span class="pn">${esc(p.phone)}</span>
       ${p.bizs.map(b=>`<div style="padding:4px 0 4px 8px;border-left:2px solid var(--tag-bg);margin-top:4px">
-        <span style="display:inline-block;background:var(--tag-bg);color:var(--tag-ink);font-weight:700;font-size:11px;padding:2px 7px;border-radius:6px;margin-right:6px">🕒 ${esc(bizDate(b)||'未填写')}</span>
+        <span style="display:inline-block;background:var(--tag-bg);color:var(--tag-ink);font-weight:700;font-size:11px;padding:2px 7px;border-radius:6px;margin-right:6px">🕒 ${esc(bizDate(b)||bizDate(p.openDate)||'未填写')}</span>
         <b style="color:var(--brand2)">${b.amount}元</b>　${esc(b.content)}${b.note?'　备注：'+esc(b.note):''}</div>`).join('')}</div>`).join('')}
     <div class="pf">— 由通信人便捷记账工具生成 · 只读 —</div>`;
   document.getElementById('posterImgWrap').style.display='none';
@@ -1012,13 +1012,13 @@ function makePosterImage(){
   const ink='#1f2430',sub='#7a8394',line='#e8ecf2',cardBg='#f5f8fa';
   const font='-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
   // 严格按业务记录里的办理时间取年月日，取不到则显示"未填写"，绝不自行编造
-  function timeText(b){return bizDate(b)||'未填写'}
+  function timeText(b,openDate){return bizDate(b)||bizDate(openDate)||'未填写'}
   // 先构建所有卡片的行结构，便于精确算高
   const cards=data.map(p=>{
     const lines=[];
     if(!p.bizs.length){lines.push({t:'note',v:'（暂无业务）'})}
     p.bizs.forEach(b=>{
-      lines.push({t:'biz',b});
+      lines.push({t:'biz',b,openDate:p.openDate});
       if(b.note)lines.push({t:'note',v:'备注：'+b.note});
     });
     return {phone:p.phone,lines};
@@ -1074,7 +1074,7 @@ function makePosterImage(){
       if(l.t==='biz'){
         const b=l.b;
         x.font='18px '+font;
-        const tLabel='🕒 '+timeText(b);           // 仅年月日
+        const tLabel='🕒 '+timeText(b,l.openDate);   // 业务时间优先，空则回退开号日期，仅年月日
         const tw=Math.min(x.measureText(tLabel).width+18,W-pad*2-36);
         x.fillStyle=brandBar;roundRect(pad+18,ly,tw,28,8,brandBar,null);
         x.fillStyle='#fff';x.font='18px '+font;x.fillText(tLabel,pad+18+9,ly+5);
