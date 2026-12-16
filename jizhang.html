@@ -993,7 +993,7 @@ function openPoster(){
   document.getElementById('posterBox').innerHTML=`
     <div class="ph"><h3>业务明细 · 拉新送卡</h3><p>统计范围：2026-12　|　${phones} 个号码 · ${bizs} 笔业务</p></div>
     <div class="pstat"><div><b>${phones}</b><br>号码数</div><div><b>${bizs}</b><br>业务笔数</div></div>
-    ${data.map(p=>`<div class="prow"><span class="pn">${esc(p.phone)}</span>
+    ${data.map(p=>`<div class="prow"><span class="pn">${esc(p.phone)}</span>${(p.cats||[]).length?' <span style="font-size:11px;color:var(--brand2);font-weight:600">['+p.cats.map(esc).join(' · ')+']</span>':''}
       ${p.bizs.map(b=>`<div style="padding:4px 0 4px 8px;border-left:2px solid var(--tag-bg);margin-top:4px">
         <span style="display:inline-block;background:var(--tag-bg);color:var(--tag-ink);font-weight:700;font-size:11px;padding:2px 7px;border-radius:6px;margin-right:6px">🕒 ${esc(bizDate(p.openDate)||'未填写')}</span>
         <b style="color:var(--brand2)">${b.amount}元</b>　${esc(b.content)}${b.note?'　备注：'+esc(b.note):''}</div>`).join('')}</div>`).join('')}
@@ -1041,6 +1041,21 @@ function makePosterImage(){
     const lines=wrapText(v,'19px '+font,W-pad*2-22);
     return {lines,h:lines.length*24+6};
   }
+  // 类目标签：跟在号码后面，一行放不下自动换行，行数计入卡片高度
+  function layoutTags(phone,cats){
+    if(!cats||!cats.length)return {rows:[],extraH:0};
+    meas.font='bold 30px '+font;
+    const phoneW=meas.measureText(phone).width;
+    meas.font='20px '+font;
+    const tags=cats.map(t=>({t,w:meas.measureText(t).width+22}));
+    const rows=[[]];let cx=pad+18+phoneW+14,row=0;
+    const right=W-pad-18;
+    tags.forEach(tag=>{
+      if(cx+tag.w>right){row++;rows.push([]);cx=pad+18}
+      rows[row].push(tag);cx+=tag.w+8;
+    });
+    return {rows,extraH:rows.length>1?(rows.length-1)*30:0};
+  }
   // 先算好每张卡片及其行的真实高度
   const cards=data.map(p=>{
     const lines=[];
@@ -1050,9 +1065,11 @@ function makePosterImage(){
       if(b.note)lines.push({t:'note',...layoutNote('备注：'+b.note)});
     });
     let cardH=18+42; // 上边距 + 号码行
+    const tags=layoutTags(p.phone,p.cats);
+    cardH+=tags.extraH; // 类目换行多占的高度
     lines.forEach(l=>{cardH+=(l.t==='biz'?l.lay.h:l.h)});
     cardH+=14;
-    return {phone:p.phone,lines,cardH};
+    return {phone:p.phone,lines,tags,cardH};
   });
   let H=pad*2+16+90+110;
   cards.forEach(c=>{H+=c.cardH+16});
@@ -1085,7 +1102,18 @@ function makePosterImage(){
   cards.forEach(card=>{
     roundRect(pad,y,W-pad*2,card.cardH,14,cardBg,'#e3eaf0');
     x.fillStyle=brand;x.font='bold 30px '+font;x.fillText(card.phone,pad+18,y+14);
-    let ly=y+14+42;
+    // 类目标签跟在号码后面
+    meas.font='bold 30px '+font;
+    let tagX=pad+18+meas.measureText(card.phone).width+14;
+    card.tags.rows.forEach((r,ri)=>{
+      let txx=(ri===0?tagX:pad+18),tyy=y+16+ri*30;
+      r.forEach(t=>{
+        roundRect(txx,tyy,t.w,26,8,'rgba(13,64,91,.08)','#cdd9e0');
+        x.fillStyle=brand;x.font='20px '+font;x.fillText(t.t,txx+11,tyy+3);
+        txx+=t.w+8;
+      });
+    });
+    let ly=y+14+42+card.tags.extraH;
     card.lines.forEach(l=>{
       if(l.t==='biz'){
         const lay=l.lay;
