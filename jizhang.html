@@ -42,10 +42,18 @@
 .backup-info{font-size:13px;color:var(--sub);line-height:1.7;margin:4px 0 12px}
 .backup-info b{color:var(--ink)}
 .file-input{display:none}
+.timebar{margin-top:10px}
+.monthpick{margin-top:8px;width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:13px;color:var(--ink)}
+.time-tip{font-size:11px;color:var(--sub);margin-top:6px}
+.date-range{display:flex;align-items:center;gap:8px;margin-top:8px}
+.date-range input{flex:1;min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 8px;font-size:13px;color:var(--ink)}
   .headbtn+.headbtn{margin-left:6px}
   .app-head .sub{font-size:11px;opacity:.85;margin-top:4px}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:14px}
   .stat{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:9px 4px;text-align:center}
+.stat.clickable{cursor:pointer;transition:.15s}
+.stat.clickable:active{transform:scale(.96);background:rgba(255,255,255,.3)}
+.stat.on{background:rgba(255,224,130,.3);border-color:#ffe082;box-shadow:0 0 0 1px #ffe082 inset}
   .stat .n{font-size:17px;font-weight:800;line-height:1.1}
   .stat .l{font-size:10px;opacity:.85;margin-top:3px}
   .sheet{background:var(--bg);border-radius:22px 22px 0 0;margin-top:-22px;position:relative;padding:14px 12px 110px;min-height:520px}
@@ -198,12 +206,12 @@
         <button class="headbtn act" onclick="openTrash()" title="回收站">🗑️</button>
         <button class="headbtn act" onclick="openTheme()" title="换颜色">🎨</button>
       </h1>
-      <div class="sub">截图/文字自动识别 · 类目自己勾 · 删错可撤回</div>
+      <div class="sub">截图/文字自动识别 · 类目自己勾 · 删错可撤回 <span id="statsLabel" style="color:#ffe082"></span></div>
       <div class="stats">
         <div class="stat"><div class="n" id="sPhone">0</div><div class="l">号码数</div></div>
         <div class="stat"><div class="n" id="sBiz">0</div><div class="l">业务笔数</div></div>
-        <div class="stat"><div class="n" id="sSelf">0</div><div class="l">我垫付(元)</div></div>
-        <div class="stat"><div class="n" id="sAcct">0</div><div class="l">资金账户(元)</div></div>
+        <div class="stat clickable" id="statSelf" onclick="toggleSourceFilter('self')" title="点它只看我垫付的号码"><div class="n" id="sSelf">0</div><div class="l">我垫付(元)</div></div>
+        <div class="stat clickable" id="statAcct" onclick="toggleSourceFilter('acct')" title="点它只看资金账户的号码"><div class="n" id="sAcct">0</div><div class="l">资金账户(元)</div></div>
       </div>
     </div>
     <div class="sheet">
@@ -212,6 +220,9 @@
       <div class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
         <input id="kw" placeholder="输入手机号，看它的全部业务">
+      </div>
+      <div class="timebar">
+        <div class="filters" id="timeChips"></div>
       </div>
       <div class="sharebar" id="sharebar">
         <span>已筛出「拉新送卡」的号码</span>
@@ -436,6 +447,30 @@ let profiles=[];
 let trash=[],trashSeq=1,undoItem=null,undoTimer=null;
 let recognized=[],ocrText='';
 let activeTag='全部',keyword='',editPhone='',editIdx=-1,addPhone='',menuPhone='',odPhone='';
+let timeRange='all', customFrom='', customTo='';  // 时间筛选：all/month/last30/custom
+let sourceFilter='';  // 来源筛选：''全部 / 'self'我垫付 / 'acct'资金账户
+function toggleSourceFilter(v){
+  sourceFilter = (sourceFilter===v) ? '' : v;  // 再点一次取消
+  render();
+}
+
+// 从业务办理时间里提取 YYYY-MM-DD（兼容 2026-12-13 / 2026/12/13 / 2026年12月13日）
+function bizDate(b){
+  const s=String((b&&b.time)||'');
+  const m=s.match(/(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
+  if(!m)return '';
+  return m[1]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0');
+}
+function dateInRange(d){
+  if(!timeRange||timeRange==='all')return true;
+  if(!d)return false;
+  const now=new Date(),p=n=>String(n).padStart(2,'0');
+  const today=now.getFullYear()+'-'+p(now.getMonth()+1)+'-'+p(now.getDate());
+  if(timeRange==='month')return d.slice(0,7)===today.slice(0,7);
+  if(timeRange==='last30'){const cut=new Date(now.getTime()-30*86400000);const cs=cut.getFullYear()+'-'+p(cut.getMonth()+1)+'-'+p(cut.getDate());return d>=cs&&d<=today}
+  if(timeRange==='custom'){if(customFrom&&d<customFrom)return false;if(customTo&&d>customTo)return false;return true}
+  return true;
+}
 let theme=localStorage.getItem('biz_theme')||'mint';
 
 function hexAlpha(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}
@@ -474,6 +509,26 @@ function renderFilters(){
   f.innerHTML=html;
   f.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=()=>{activeTag=c.dataset.t;renderFilters();render()});
   document.getElementById('manageChip').onclick=openCat;
+}
+function renderTimeChips(){
+  const opts=[['all','全部时间'],['month','本月'],['last30','近30天'],['custom','自定义']];
+  const f=document.getElementById('timeChips');
+  let html=opts.map(([k,v])=>`<div class="chip ${timeRange===k?'on':''}" data-r="${k}">${v}</div>`).join('');
+  f.innerHTML=html;
+  f.querySelectorAll('.chip[data-r]').forEach(c=>c.onclick=()=>{
+    timeRange=c.dataset.r;
+    renderTimeChips();render();
+  });
+  // 自定义日期输入区
+  const old=document.getElementById('customDateBox');if(old)old.remove();
+  if(timeRange==='custom'){
+    const box=document.createElement('div');
+    box.id='customDateBox';box.className='date-range';
+    box.innerHTML=`<input type="date" id="dateFrom" value="${customFrom}"><span style="color:var(--sub);font-size:12px">至</span><input type="date" id="dateTo" value="${customTo}">`;
+    f.parentNode.appendChild(box);
+    box.querySelector('#dateFrom').onchange=e=>{customFrom=e.target.value;render()};
+    box.querySelector('#dateTo').onchange=e=>{customTo=e.target.value;render()};
+  }
 }
 function openCat(){renderCatList();document.getElementById('catModal').classList.add('show')}
 function renderCatList(){
@@ -591,23 +646,34 @@ function clearTrash(){trash=[];renderTrash()}
 
 // ---------- 渲染 ----------
 function filteredProfiles(){
-  // 按类目筛选时只保留命中的业务；"全部"视图下保留空业务档案（手动新建、还没加业务的号码也要能看到）
+  // 按类目/时间筛选时只保留命中的业务；"全部且无筛选"视图下保留空业务档案（手动新建、还没加业务的号码也要能看到）
   const filteringByTag = activeTag!=='全部';
+  const filteringByTime = timeRange && timeRange!=='all';
   return profiles.map(p=>{
     let bizs=p.bizs;
     if(filteringByTag)bizs=bizs.filter(b=>b.tags.includes(activeTag));
+    if(filteringByTime)bizs=bizs.filter(b=>dateInRange(bizDate(b)));
+    if(sourceFilter)bizs=bizs.filter(b=>b.source===sourceFilter);
     if(keyword){ bizs=p.phone.includes(keyword)?bizs:[]; }
     return {phone:p.phone,bizs,all:p.bizs,openDate:p.openDate,cats:profileCats(p)};
-  }).filter(p=> filteringByTag || keyword ? p.bizs.length>0 : true);
+  }).filter(p=> (filteringByTag || keyword || filteringByTime || sourceFilter) ? p.bizs.length>0 : true);
 }
 function renderStats(){
+  // 统计跟随当前筛选（含时间筛选），金额只算命中筛选的业务
+  const data=filteredProfiles();
   let biz=0,self=0,acct=0;
-  profiles.forEach(p=>p.bizs.forEach(b=>{biz++;if(b.source==='self')self+=b.prepaid||0;if(b.source==='acct')acct+=b.prepaid||0}));
-  document.getElementById('sPhone').textContent=profiles.length;
+  data.forEach(p=>p.bizs.forEach(b=>{biz++;if(b.source==='self')self+=b.prepaid||0;if(b.source==='acct')acct+=b.prepaid||0}));
+  const filtering = activeTag!=='全部'||keyword||(timeRange&&timeRange!=='all')||sourceFilter;
+  document.getElementById('sPhone').textContent=filtering?data.length:profiles.length;
   document.getElementById('sBiz').textContent=biz;
   document.getElementById('sSelf').textContent=self;
   document.getElementById('sAcct').textContent=acct;
-  document.getElementById('sharebar').classList.toggle('show',activeTag==='拉新送卡');
+  document.getElementById('statSelf').classList.toggle('on',sourceFilter==='self');
+  document.getElementById('statAcct').classList.toggle('on',sourceFilter==='acct');
+  document.getElementById('sharebar').classList.toggle('show',activeTag==='拉新送卡'&&!filtering);
+  // 统计区标签随筛选提示
+  const statsLabel=document.getElementById('statsLabel');
+  if(statsLabel)statsLabel.textContent=filtering?'（当前筛选）':'';
 }
 function bizTagHTML(name,cancelled){
   return `<span class="tg-theme biz-tag ${cancelled?'dim':''}">${esc(name)}</span>`;
@@ -1064,7 +1130,7 @@ function importBackup(event){
 }
 document.getElementById('kw').oninput=e=>{keyword=e.target.value.trim();render()};
 loadData();
-renderFilters();applyTheme(theme);render();
+renderFilters();renderTimeChips();applyTheme(theme);render();
 </script>
 
 <!-- ============ OCR 全内联引擎（单文件识别，零外部依赖） ============ -->
