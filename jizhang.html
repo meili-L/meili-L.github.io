@@ -560,12 +560,14 @@ function clearTrash(){trash=[];renderTrash()}
 
 // ---------- 渲染 ----------
 function filteredProfiles(){
+  // 按类目筛选时只保留命中的业务；"全部"视图下保留空业务档案（手动新建、还没加业务的号码也要能看到）
+  const filteringByTag = activeTag!=='全部';
   return profiles.map(p=>{
     let bizs=p.bizs;
-    if(activeTag!=='全部')bizs=bizs.filter(b=>b.tags.includes(activeTag));
-    if(keyword)bizs=p.phone.includes(keyword)?bizs:[];
+    if(filteringByTag)bizs=bizs.filter(b=>b.tags.includes(activeTag));
+    if(keyword){ bizs=p.phone.includes(keyword)?bizs:[]; }
     return {phone:p.phone,bizs,all:p.bizs,openDate:p.openDate,cats:profileCats(p)};
-  }).filter(p=>p.bizs.length>0);
+  }).filter(p=> filteringByTag || keyword ? p.bizs.length>0 : true);
 }
 function renderStats(){
   let biz=0,self=0,acct=0;
