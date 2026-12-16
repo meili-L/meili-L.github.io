@@ -392,11 +392,14 @@
     <div class="backup-info" id="backupInfo"></div>
     <div class="desc">数据只存在这台设备的浏览器里。建议定期导出备份文件保存到手机文件/网盘，换手机或清缓存后用「导入恢复」找回来。</div>
     <div class="btn-row">
-      <button class="btn-primary" onclick="exportBackup()">⬇️ 导出备份</button>
+      <button class="btn-primary" onclick="exportCSV()">📊 导出表格(Excel)</button>
+      <button class="btn-ghost" onclick="exportBackup()">⬇️ 导出备份</button>
+    </div>
+    <div class="btn-row">
       <button class="btn-ghost" onclick="document.getElementById('importFile').click()">⬆️ 导入恢复</button>
     </div>
     <input type="file" id="importFile" class="file-input" accept="application/json,.json" onchange="importBackup(event)">
-    <div class="hint">导出文件包含全部号码、业务、类目；导入会覆盖当前数据，请谨慎。</div>
+    <div class="hint">「导出表格」生成可用 Excel/WPS 打开、可编辑的 CSV；「导出备份」是给程序恢复用的文件。导入会覆盖当前数据，请谨慎。</div>
   </div></div>
 </div>
 
@@ -1154,6 +1157,33 @@ function exportBackup(){
   const a=document.createElement('a');a.href=url;
   const d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
   a.download='记账备份_'+ds+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+// 导出为可编辑表格（CSV，UTF-8 BOM，Excel/WPS 打开中文不乱码、可编辑）
+function exportCSV(){
+  const cols=['手机号','开号日期','类目','业务内容','金额(元)','业务时间','来源','备注','状态'];
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"'; // 转义逗号/引号/换行
+  const rows=[cols.map(q).join(',')];
+  profiles.forEach(p=>{
+    const cats=profileCats(p).join(' · '); // 类目从业务标签提取（号码自身的 cats 常为空）
+    const open=bizDate(p.openDate)||'';
+    if(!p.bizs||!p.bizs.length){
+      rows.push([p.phone,open,cats,'（暂无业务）','','','','',''].map(q).join(','));
+      return;
+    }
+    p.bizs.forEach(b=>{
+      const src=b.source==='self'?'我垫付':b.source==='acct'?'资金账户':'';
+      // 业务时间只用录入的开号日期，避免副卡默认时间乱跳
+      const t=open;
+      rows.push([p.phone,open,cats,b.content||'',b.amount||0,t,src,b.note||'',b.status||'成功'].map(q).join(','));
+    });
+  });
+  const csv='\ufeff'+rows.join('\r\n'); // BOM 头保证中文正常显示
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;
+  const d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  a.download='通信人记账_'+ds+'.csv';document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function importBackup(event){
