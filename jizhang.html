@@ -33,6 +33,15 @@
   .backbtn:hover{background:rgba(255,255,255,.32)}
   .headbtn{margin-left:auto;width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.2);
            border:1px solid rgba(255,255,255,.3);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.headbtn.act{margin-left:0}
+.btn-row{display:flex;gap:10px;margin-top:14px}
+.btn-row button{flex:1;padding:12px;border:0;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-ghost{background:var(--brand-l);color:var(--brand2)}
+.poster-img{width:100%;border-radius:12px;display:block}
+.backup-info{font-size:13px;color:var(--sub);line-height:1.7;margin:4px 0 12px}
+.backup-info b{color:var(--ink)}
+.file-input{display:none}
   .headbtn+.headbtn{margin-left:6px}
   .app-head .sub{font-size:11px;opacity:.85;margin-top:4px}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:14px}
@@ -184,8 +193,10 @@
   <div class="scroll">
     <div class="app-head">
       <h1><a class="backbtn" href="index.html" title="返回作品集" aria-label="返回作品集">←</a>通信人便捷记账
-        <button class="headbtn" onclick="openTrash()" title="回收站">🗑️</button>
-        <button class="headbtn" onclick="openTheme()" title="换颜色">🎨</button>
+        <button class="headbtn act" onclick="openPoster()" title="生成图片">📷</button>
+        <button class="headbtn act" onclick="openBackup()" title="备份/恢复">💾</button>
+        <button class="headbtn act" onclick="openTrash()" title="回收站">🗑️</button>
+        <button class="headbtn act" onclick="openTheme()" title="换颜色">🎨</button>
       </h1>
       <div class="sub">截图/文字自动识别 · 类目自己勾 · 删错可撤回</div>
       <div class="stats">
@@ -351,10 +362,30 @@
   <!-- 长图 -->
   <div class="modal" id="posterModal"><div class="panel">
     <button class="close" onclick="closeModal('posterModal')">&times;</button>
-    <h2>分享长图预览</h2>
-    <div class="desc">发给同事的样子（只读）。正式版可长按保存 / 下载图片。</div>
+    <h2>生成分享长图</h2>
+    <div class="desc">统计当前筛选结果，生成一张图片，可长按保存到手机相册。</div>
     <div class="poster" id="posterBox"></div>
-    <div class="hint">原型仅预览样式，暂不生成真实图片文件。</div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="makePosterImage()">🖼️ 生成图片</button>
+    </div>
+    <div id="posterImgWrap" style="display:none;margin-top:14px">
+      <img class="poster-img" id="posterImg" alt="生成的长图，长按保存">
+      <div class="hint">图片已生成 ✅ 长按图片 → 保存到相册 / 存储到文件</div>
+    </div>
+  </div></div>
+
+  <!-- 备份 -->
+  <div class="modal" id="backupModal"><div class="panel">
+    <button class="close" onclick="closeModal('backupModal')">&times;</button>
+    <h2>数据备份 / 恢复</h2>
+    <div class="backup-info" id="backupInfo"></div>
+    <div class="desc">数据只存在这台设备的浏览器里。建议定期导出备份文件保存到手机文件/网盘，换手机或清缓存后用「导入恢复」找回来。</div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="exportBackup()">⬇️ 导出备份</button>
+      <button class="btn-ghost" onclick="document.getElementById('importFile').click()">⬆️ 导入恢复</button>
+    </div>
+    <input type="file" id="importFile" class="file-input" accept="application/json,.json" onchange="importBackup(event)">
+    <div class="hint">导出文件包含全部号码、业务、类目；导入会覆盖当前数据，请谨慎。</div>
   </div></div>
 </div>
 
@@ -901,7 +932,135 @@ function openPoster(){
         <span style="display:inline-block;background:var(--tag-bg);color:var(--tag-ink);font-weight:700;font-size:11px;padding:2px 7px;border-radius:6px;margin-right:6px">🕒 ${esc(b.time||'未填写')}</span>
         ${esc(b.content)}　${b.amount}元${b.note?'　备注：'+esc(b.note):''}</div>`).join('')}</div>`).join('')}
     <div class="pf">— 由通信人便捷记账工具生成 · 只读 —</div>`;
+  document.getElementById('posterImgWrap').style.display='none';
   document.getElementById('posterModal').classList.add('show');
+}
+
+// ---------- 生成真实长图（纯 Canvas，零依赖） ----------
+function makePosterImage(){
+  const data=filteredProfiles(),phones=data.length,bizs=data.reduce((s,p)=>s+p.bizs.length,0);
+  const W=750,pad=36,lineH=34;
+  // 先按行估算高度
+  const rows=[];
+  rows.push({t:'title',phones,bizs});rows.push({t:'stat',phones,bizs});
+  data.forEach(p=>{
+    rows.push({t:'phone',v:p.phone});
+    if(!p.bizs.length)rows.push({t:'note',v:'（暂无业务）'});
+    p.bizs.forEach(b=>{rows.push({t:'biz',b});if(b.note)rows.push({t:'note',v:'备注：'+b.note})});
+  });
+  rows.push({t:'foot'});
+  let H=pad*2+20;
+  rows.forEach(r=>{
+    if(r.t==='title')H+=90;
+    else if(r.t==='stat')H+=110;
+    else if(r.t==='phone')H+=lineH+22;
+    else if(r.t==='biz')H+=Math.max(lineH*2,70);
+    else if(r.t==='note')H+=26;
+    else if(r.t==='foot')H+=54;
+  });
+  const c=document.createElement('canvas'),scale=2;
+  c.width=W*scale;c.height=H*scale;
+  const x=c.getContext('2d');x.scale(scale,scale);
+  const brand=getComputedStyle(document.documentElement).getPropertyValue('--brand').trim()||'#37CCA3';
+  const ink='#1f2430',sub='#7a8394',line='#eceff5';
+  const roundRect=(xx,yy,w,h,r)=>{x.beginPath();x.moveTo(xx+r,yy);x.arcTo(xx+w,yy,xx+w,yy+h,r);x.arcTo(xx+w,yy+h,xx,yy+h,r);x.arcTo(xx,yy+h,xx,yy,r);x.arcTo(xx,yy,xx+w,yy,r);x.closePath();x.fill()};
+  x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
+  // 顶部色条
+  x.fillStyle=brand;x.fillRect(0,0,W,10);
+  let y=pad+10;
+  x.textBaseline='top';
+  rows.forEach(r=>{
+    if(r.t==='title'){
+      x.fillStyle=ink;x.font='bold 40px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+      x.fillText('业务明细 · 拉新送卡',pad,y);y+=52;
+      x.fillStyle=sub;x.font='22px -apple-system,"PingFang SC",sans-serif';
+      x.fillText('统计范围：2026-12　|　'+r.phones+' 个号码 · '+r.bizs+' 笔业务',pad,y);y+=44;
+      x.fillStyle=line;x.fillRect(pad,y,W-pad*2,2);y+=16;
+    }else if(r.t==='stat'){
+      const boxW=(W-pad*2-20)/2,h=80;
+      x.fillStyle='rgba(55,204,163,.10)';
+      roundRect(pad,y,boxW,h,14);roundRect(pad+boxW+20,y,boxW,h,14);
+      x.fillStyle=brand;x.font='bold 40px -apple-system,sans-serif';
+      x.textAlign='center';x.fillText(String(r.phones),pad+boxW/2,y+10);x.fillText(String(r.bizs),pad+boxW+20+boxW/2,y+10);
+      x.fillStyle=sub;x.font='20px -apple-system,sans-serif';
+      x.fillText('号码数',pad+boxW/2,y+54);x.fillText('业务笔数',pad+boxW+20+boxW/2,y+54);
+      x.textAlign='left';y+=h+18;
+    }else if(r.t==='phone'){
+      x.fillStyle=brand;x.font='bold 30px -apple-system,sans-serif';
+      x.fillText(r.v,pad,y);y+=lineH+6;
+      x.fillStyle=line;x.fillRect(pad,y-4,W-pad*2,1);y+=8;
+    }else if(r.t==='biz'){
+      const b=r.b;
+      x.font='18px -apple-system,sans-serif';
+      const timeLabel='🕒 '+(b.time||'未填写');
+      const tw=Math.min(x.measureText(timeLabel).width+16,W-pad*2);
+      x.fillStyle=brand;roundRect(pad,y,tw,30,8);
+      x.fillStyle='#fff';x.fillText(timeLabel,pad+8,y+6);
+      x.fillStyle=ink;x.font='24px -apple-system,"PingFang SC",sans-serif';
+      const txt=(b.content||'')+'　'+(b.amount||0)+'元';
+      const tx=pad+tw+12;
+      wrapText(x,txt,tx,y+2,W-pad-tx,32);y+=Math.max(lineH*2,70);
+    }else if(r.t==='note'){
+      x.fillStyle=sub;x.font='20px -apple-system,"PingFang SC",sans-serif';
+      x.fillText(r.v,pad+8,y);y+=26;
+    }else if(r.t==='foot'){
+      y+=10;x.fillStyle=line;x.fillRect(pad,y,W-pad*2,1);y+=16;
+      x.fillStyle='#b0b7c6';x.font='20px -apple-system,sans-serif';x.textAlign='center';
+      x.fillText('— 由通信人便捷记账工具生成 · 只读 —',W/2,y);x.textAlign='left';
+    }
+  });
+  function wrapText(ctx,text,xx,yy,maxW,lh){
+    let lineStr='',yy2=yy;
+    for(const ch of String(text)){
+      if(ctx.measureText(lineStr+ch).width>maxW){ctx.fillText(lineStr,xx,yy2);lineStr=ch;yy2+=lh}
+      else lineStr+=ch;
+    }
+    if(lineStr)ctx.fillText(lineStr,xx,yy2);
+  }
+  try{
+    const url=c.toDataURL('image/png');
+    const img=document.getElementById('posterImg');img.src=url;
+    document.getElementById('posterImgWrap').style.display='block';
+  }catch(e){alert('图片生成失败：'+e.message)}
+}
+
+// ---------- 备份导出 / 导入 ----------
+function openBackup(){
+  const bizs=profiles.reduce((s,p)=>s+(p.bizs?p.bizs.length:0),0);
+  document.getElementById('backupInfo').innerHTML='当前共 <b>'+profiles.length+'</b> 个号码、<b>'+bizs+'</b> 笔业务、<b>'+categories.length+'</b> 个类目。';
+  document.getElementById('backupModal').classList.add('show');
+}
+function exportBackup(){
+  const payload={app:'通信人便捷记账',version:1,exportedAt:new Date().toISOString(),
+    profiles,trash,trashSeq,catSeq,categories,theme:localStorage.getItem('biz_theme')||theme};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;
+  const d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  a.download='记账备份_'+ds+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function importBackup(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const d=JSON.parse(reader.result);
+      if(!d||!Array.isArray(d.profiles))throw new Error('文件格式不对');
+      if(!confirm('导入将覆盖当前全部数据（'+profiles.length+' 个号码），确定继续？'))return;
+      profiles=d.profiles;
+      trash=Array.isArray(d.trash)?d.trash:[];
+      trashSeq=Number(d.trashSeq)||1;
+      catSeq=Number(d.catSeq)||catSeq;
+      if(Array.isArray(d.categories)&&d.categories.length)categories=d.categories;
+      if(d.theme)applyTheme(d.theme);
+      saveData();renderFilters();render();
+      closeModal('backupModal');
+      alert('恢复成功！共 '+profiles.length+' 个号码。');
+    }catch(e){alert('导入失败：'+e.message)}
+    event.target.value='';
+  };
+  reader.readAsText(file);
 }
 document.getElementById('kw').oninput=e=>{keyword=e.target.value.trim();render()};
 loadData();
