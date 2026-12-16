@@ -156,6 +156,10 @@
   .cat-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
   .cat-row input{flex:1;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;outline:0}
   .cat-row .del{border:0;background:var(--red-l);color:var(--red);font-size:11px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;flex:0 0 auto}
+  .cat-row .drag-handle{flex:0 0 auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--sub);font-size:15px;line-height:1;padding:5px 3px;letter-spacing:-2px}
+  .cat-row.drag{opacity:.9;background:var(--tag-bg);box-shadow:0 4px 12px rgba(0,0,0,.12);border-radius:8px;border-bottom-color:transparent}
+  .cat-row .exp-toggle{flex:0 0 auto;border:1px solid var(--line);background:var(--bg);color:var(--sub);font-size:10px;font-weight:700;padding:5px 7px;border-radius:7px;cursor:pointer;white-space:nowrap}
+  .cat-row .exp-toggle.off{background:var(--red-l);color:var(--red);border-color:transparent}
   .cat-add{display:flex;gap:8px;margin-top:12px}
   .cat-add input{flex:1;border:1px solid var(--line);border-radius:9px;padding:9px;font-size:13px;outline:0}
   .cat-add button{border:0;background:var(--brand);color:#fff;font-weight:700;font-size:13px;padding:0 16px;border-radius:9px;cursor:pointer}
@@ -348,7 +352,7 @@
   <div class="modal" id="catModal"><div class="panel">
     <button class="close" onclick="closeModal('catModal')">&times;</button>
     <h2>管理类目</h2>
-    <div class="desc">改名：直接改文字，已有业务自动跟着变。删除：业务保留，只去掉这个标签，可从回收站恢复。</div>
+    <div class="desc">按住 <b>⠿</b> 拖动可排序（导出表格按此顺序出列）；点 <b>导出/隐藏</b> 决定该类目是否出现在表格。改名直接改文字，已有业务自动跟着变；删除后业务保留，可从回收站恢复。</div>
     <div id="catList"></div>
     <div class="cat-add"><input id="newCat" placeholder="新类目名称，如：权益礼包"><button onclick="addCat()">添加</button></div>
   </div></div>
@@ -424,6 +428,7 @@ let categories=[
   {id:7,name:'拉新送卡'},{id:8,name:'充值'},{id:9,name:'权益'}
 ];
 let catSeq=10;
+let noExportCats=[]; // 标记为「不导出到表格」的类目 id，导出 CSV 时跳过该列（默认全导出）
 
 // 数据持久化：从本地存储恢复
 const STORE_KEY='biz_records_v1';
@@ -436,13 +441,14 @@ function loadData(){
       profiles=d.profiles; trash=Array.isArray(d.trash)?d.trash:[];
       trashSeq=Number(d.trashSeq)||1; catSeq=Number(d.catSeq)||catSeq;
       if(Array.isArray(d.categories)&&d.categories.length) categories=d.categories;
+      noExportCats=Array.isArray(d.noExportCats)?d.noExportCats:[];
       return true;
     }
   }catch(e){ console.warn('读取数据失败',e); }
   return null;
 }
 function saveData(){
-  try{ localStorage.setItem(STORE_KEY,JSON.stringify({profiles,trash,trashSeq,catSeq,categories,savedAt:Date.now()})); }
+  try{ localStorage.setItem(STORE_KEY,JSON.stringify({profiles,trash,trashSeq,catSeq,categories,noExportCats,savedAt:Date.now()})); }
   catch(e){ console.warn('保存数据失败',e); }
 }
 // 初始数据清空：号码从 0 开始
@@ -535,10 +541,58 @@ function renderTimeChips(){
 }
 function openCat(){renderCatList();document.getElementById('catModal').classList.add('show')}
 function renderCatList(){
-  document.getElementById('catList').innerHTML=categories.map(c=>`
-    <div class="cat-row"><input value="${esc(c.name)}" onblur="renameCat(${c.id},this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+  const list=document.getElementById('catList');
+  list.innerHTML=categories.map(c=>{
+    const off=noExportCats.includes(c.id);
+    return `<div class="cat-row" data-id="${c.id}">
+      <span class="drag-handle" title="长按拖动排序">⠿</span>
+      <input value="${esc(c.name)}" onblur="renameCat(${c.id},this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+      <button class="exp-toggle ${off?'off':''}" onclick="toggleExport(${c.id})" title="点击切换是否导出到表格">${off?'隐藏':'导出'}</button>
       <button class="del" onclick="askDelCat(${c.id})">删除</button>
-    </div>`).join('');
+    </div>`;
+  }).join('');
+  initCatDrag(list);
+}
+// 类目「导出/隐藏」开关：隐藏的类目不会出现在 CSV 列里
+function toggleExport(id){
+  const i=noExportCats.indexOf(id);
+  if(i>=0)noExportCats.splice(i,1); else noExportCats.push(id);
+  saveData();renderCatList();
+}
+// 长按手柄拖拽排序（指针事件，手机触屏同样可用）
+function initCatDrag(list){
+  list.querySelectorAll('.drag-handle').forEach(h=>{
+    let timer=null,dragging=false,startY=0,moved=false,row=null;
+    const clear=()=>{ if(timer){clearTimeout(timer);timer=null} };
+    h.onpointerdown=e=>{
+      if(e.button!==undefined&&e.button!==0)return;
+      clear();row=h.closest('.cat-row');startY=e.clientY;moved=false;dragging=false;
+      try{h.setPointerCapture(e.pointerId)}catch(_){}
+      timer=setTimeout(()=>{ if(moved)return;dragging=true;row.classList.add('drag');if(navigator.vibrate)navigator.vibrate(15) },260);
+      e.preventDefault();
+    };
+    h.onpointermove=e=>{
+      if(Math.abs(e.clientY-startY)>8)moved=true;
+      if(!dragging||!row)return;
+      e.preventDefault();
+      const under=document.elementFromPoint(e.clientX,e.clientY);
+      const t=under&&under.closest('.cat-row');
+      if(!t||t===row||t.parentNode!==list)return;
+      const r=t.getBoundingClientRect();
+      if(e.clientY<r.top+r.height/2)list.insertBefore(row,t); else list.insertBefore(row,t.nextSibling);
+    };
+    const end=()=>{
+      clear();
+      if(dragging){
+        dragging=false;if(row)row.classList.remove('drag');
+        const ids=[...list.querySelectorAll('.cat-row')].map(r=>Number(r.dataset.id));
+        categories.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
+        saveData();renderFilters();
+      }
+      row=null;
+    };
+    h.onpointerup=end;h.onpointercancel=end;
+  });
 }
 function renameCat(id,val){
   val=val.trim();const c=categories.find(x=>x.id===id);if(!c||!val||val===c.name){renderCatList();return}
@@ -566,9 +620,10 @@ function askDelCat(id){
       p.bizs.forEach((b,i)=>{if(b.tags.includes(c.name))affected.push({phone:p.phone,bizIdx:i})});
       if((p.cats||[]).includes(c.name))catsAffected.push(p.phone);
     });
-    const item={type:'cat',cat:{...c},affected,catsAffected};
+    const item={type:'cat',cat:{...c},noExport:noExportCats.includes(id),affected,catsAffected};
     pushTrash(item);undoItem=item;
     categories=categories.filter(x=>x.id!==id);
+    noExportCats=noExportCats.filter(x=>x!==id);
     profiles.forEach(p=>{
       p.bizs.forEach(b=>b.tags=b.tags.filter(t=>t!==c.name));
       p.cats=(p.cats||[]).filter(t=>t!==c.name);
@@ -618,6 +673,7 @@ function restoreItem(item){
     else alert('原号码已被删除，请先从回收站恢复该号码');
   }else if(item.type==='cat'){
     if(!categories.some(c=>c.id===item.cat.id))categories.push(item.cat);
+    if(item.noExport&&!noExportCats.includes(item.cat.id))noExportCats.push(item.cat.id);
     item.affected.forEach(({phone,bizIdx})=>{
       const p=profiles.find(x=>x.phone===phone);
       if(p&&p.bizs[bizIdx]&&!p.bizs[bizIdx].tags.includes(item.cat.name))p.bizs[bizIdx].tags.push(item.cat.name);
@@ -1151,7 +1207,7 @@ function openBackup(){
 }
 function exportBackup(){
   const payload={app:'通信人便捷记账',version:1,exportedAt:new Date().toISOString(),
-    profiles,trash,trashSeq,catSeq,categories,theme:localStorage.getItem('biz_theme')||theme};
+    profiles,trash,trashSeq,catSeq,categories,noExportCats,theme:localStorage.getItem('biz_theme')||theme};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;
@@ -1159,24 +1215,25 @@ function exportBackup(){
   a.download='记账备份_'+ds+'.json';document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-// 导出为可编辑表格（CSV，UTF-8 BOM，Excel/WPS 打开中文不乱码、可编辑）
+// 导出为可编辑表格（CSV，UTF-8 BOM）：固定列在前 + 类目列（按管理页顺序，可隐藏）+ 备注
 function exportCSV(){
-  const cols=['手机号','开号日期','类目','业务内容','金额(元)','业务时间','来源','备注','状态'];
-  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"'; // 转义逗号/引号/换行
+  const expCats=categories.filter(c=>!noExportCats.includes(c.id)); // 隐藏的类目不出列
+  const cols=['开号日期','手机号','套餐价值'].concat(expCats.map(c=>c.name)).concat(['备注']);
+  const q=v=>'"'+String(v==null?'':v).replace(/[\r\n]+/g,' ').replace(/"/g,'""')+'"'; // 转义逗号/引号/换行
+  const clean=v=>String(v==null?'':v).replace(/[\r\n]+/g,' / ').trim();
   const rows=[cols.map(q).join(',')];
   profiles.forEach(p=>{
-    const cats=profileCats(p).join(' · '); // 类目从业务标签提取（号码自身的 cats 常为空）
     const open=bizDate(p.openDate)||'';
-    if(!p.bizs||!p.bizs.length){
-      rows.push([p.phone,open,cats,'（暂无业务）','','','','',''].map(q).join(','));
-      return;
-    }
-    p.bizs.forEach(b=>{
-      const src=b.source==='self'?'我垫付':b.source==='acct'?'资金账户':'';
-      // 业务时间只用录入的开号日期，避免副卡默认时间乱跳
-      const t=open;
-      rows.push([p.phone,open,cats,b.content||'',b.amount||0,t,src,b.note||'',b.status||'成功'].map(q).join(','));
-    });
+    const tags=profileCats(p); // 已排除撤单，与生成图片/预览一致
+    const bizs=(p.bizs||[]).filter(b=>b.status!=='已撤单');
+    // 套餐价值：该号码所有有效业务金额合计
+    let sum=0,hasAmt=false;
+    bizs.forEach(b=>{ if(b.amount!==''&&b.amount!=null){const n=Number(b.amount);if(!isNaN(n)){sum+=n;hasAmt=true}} });
+    const amount=hasAmt?String(+sum.toFixed(2)):'';
+    // 备注：业务内容 + 备注合并，去掉换行，多笔用「；」连接
+    const note=bizs.map(b=>{const c=clean(b.content||''),n=clean(b.note||'');return n?(c+'（'+n+'）'):c}).filter(Boolean).join('；');
+    const marks=expCats.map(c=>tags.includes(c.name)?'1':''); // 命中类目填 1，否则留空
+    rows.push([open,p.phone,amount].concat(marks).concat([note]).map(q).join(','));
   });
   const csv='\ufeff'+rows.join('\r\n'); // BOM 头保证中文正常显示
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
@@ -1199,6 +1256,7 @@ function importBackup(event){
       trashSeq=Number(d.trashSeq)||1;
       catSeq=Number(d.catSeq)||catSeq;
       if(Array.isArray(d.categories)&&d.categories.length)categories=d.categories;
+      noExportCats=Array.isArray(d.noExportCats)?d.noExportCats:[];
       if(d.theme)applyTheme(d.theme);
       saveData();renderFilters();render();
       closeModal('backupModal');
