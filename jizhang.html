@@ -396,14 +396,15 @@
     <div class="backup-info" id="backupInfo"></div>
     <div class="desc">数据只存在这台设备的浏览器里。建议定期导出备份文件保存到手机文件/网盘，换手机或清缓存后用「导入恢复」找回来。</div>
     <div class="btn-row">
-      <button class="btn-primary" onclick="exportCSV()">📊 导出表格(Excel)</button>
-      <button class="btn-ghost" onclick="exportBackup()">⬇️ 导出备份</button>
+      <button class="btn-primary" onclick="exportXLSX()">📊 导出表格(Excel)</button>
+      <button class="btn-ghost" onclick="exportCSV()">📄 导出CSV</button>
     </div>
     <div class="btn-row">
+      <button class="btn-ghost" onclick="exportBackup()">⬇️ 导出备份</button>
       <button class="btn-ghost" onclick="document.getElementById('importFile').click()">⬆️ 导入恢复</button>
     </div>
     <input type="file" id="importFile" class="file-input" accept="application/json,.json" onchange="importBackup(event)">
-    <div class="hint">「导出表格」生成可用 Excel/WPS 打开、可编辑的 CSV；「导出备份」是给程序恢复用的文件。导入会覆盖当前数据，请谨慎。</div>
+    <div class="hint">「导出表格(Excel)」生成 xlsx 文件，Excel/WPS 打开中文不乱码、可编辑；「导出CSV」是纯文本表格，部分软件可能乱码。「导出备份」是给程序恢复用的文件。导入会覆盖当前数据，请谨慎。</div>
   </div></div>
 </div>
 
@@ -1216,12 +1217,12 @@ function exportBackup(){
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 // 导出为可编辑表格（CSV，UTF-8 BOM）：固定列在前 + 类目列（按管理页顺序，可隐藏）+ 备注
-function exportCSV(){
+// 表格数据（CSV 与 Excel 共用）：固定列 + 可见类目列 + 备注
+function buildTableData(){
   const expCats=categories.filter(c=>!noExportCats.includes(c.id)); // 隐藏的类目不出列
   const cols=['开号日期','手机号','套餐价值'].concat(expCats.map(c=>c.name)).concat(['备注']);
-  const q=v=>'"'+String(v==null?'':v).replace(/[\r\n]+/g,' ').replace(/"/g,'""')+'"'; // 转义逗号/引号/换行
   const clean=v=>String(v==null?'':v).replace(/[\r\n]+/g,' / ').trim();
-  const rows=[cols.map(q).join(',')];
+  const rows=[];
   profiles.forEach(p=>{
     const open=bizDate(p.openDate)||'';
     const tags=profileCats(p); // 已排除撤单，与生成图片/预览一致
@@ -1233,9 +1234,83 @@ function exportCSV(){
     // 备注：业务内容 + 备注合并，去掉换行，多笔用「；」连接
     const note=bizs.map(b=>{const c=clean(b.content||''),n=clean(b.note||'');return n?(c+'（'+n+'）'):c}).filter(Boolean).join('；');
     const marks=expCats.map(c=>tags.includes(c.name)?'1':''); // 命中类目填 1，否则留空
-    rows.push([open,p.phone,amount].concat(marks).concat([note]).map(q).join(','));
+    rows.push([open,p.phone,amount].concat(marks).concat([note]));
   });
-  const csv='\ufeff'+rows.join('\r\n'); // BOM 头保证中文正常显示
+  return {cols,rows};
+}
+
+/* ---------- 纯 JS 生成 xlsx（零依赖、零外链，手机 Excel/WPS 直接打开不乱码） ---------- */
+let CRC_TABLE=null;
+function crc32(buf){
+  if(!CRC_TABLE){CRC_TABLE=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);CRC_TABLE[i]=c>>>0}}
+  let c=0xFFFFFFFF;
+  for(let i=0;i<buf.length;i++)c=CRC_TABLE[(c^buf[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+function u16(n){return [n&255,(n>>>8)&255]}
+function u32(n){return [n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]}
+function xe(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function colLetter(n){let s='';while(n>0){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)}return s}
+function xlsxSheetXML(cols,rows){
+  const widths=cols.map((c,i)=>{
+    let w=Math.max(10,Math.min(60,String(c).length*2+6));
+    for(let k=0;k<Math.min(rows.length,50);k++){const v=String(rows[k][i]==null?'':rows[k][i]);w=Math.max(w,Math.min(60,v.length*1.7+4))}
+    return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.round(w)+'" customWidth="1"/>';
+  }).join('');
+  let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+    +'<sheetFormatPr defaultRowHeight="16"/>'
+    +'<cols>'+widths+'</cols><sheetData>';
+  x+='<row r="1" ht="22" customHeight="1">'+cols.map((c,i)=>'<c r="'+colLetter(i+1)+'1" s="1" t="inlineStr"><is><t>'+xe(c)+'</t></is></c>').join('')+'</row>';
+  rows.forEach((r,ri)=>{
+    const rn=ri+2;let cells='';
+    r.forEach((v,ci)=>{
+      if(v===''||v==null)return;
+      const ref=colLetter(ci+1)+rn;
+      // 金额列与类目列用数字类型，其余（含手机号）用文本，避免前导 0 丢失
+      if(ci===2||(ci>=3&&ci<=cols.length-2)){const num=Number(v);if(!isNaN(num)){cells+='<c r="'+ref+'"><v>'+num+'</v></c>';return}}
+      cells+='<c r="'+ref+'" t="inlineStr"><is><t>'+xe(v)+'</t></is></c>';
+    });
+    x+='<row r="'+rn+'">'+cells+'</row>';
+  });
+  return x+'</sheetData></worksheet>';
+}
+function xlsxFileBytes(cols,rows){
+  const enc=new TextEncoder(),files=[];
+  const add=(name,content)=>{const data=enc.encode(content),nb=enc.encode(name);files.push({name:nb,data,crc:crc32(data)})};
+  add('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
+  add('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  add('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="通信人记账" sheetId="1" r:id="rId1"/></sheets></workbook>');
+  add('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+  add('xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+  add('xl/worksheets/sheet1.xml',xlsxSheetXML(cols,rows));
+  const out=[],central=[];let offset=0;
+  files.forEach(f=>{
+    const lh=[].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(f.crc),u32(f.data.length),u32(f.data.length),u16(f.name.length),u16(0));
+    lh.forEach(b=>out.push(b));f.name.forEach(b=>out.push(b));f.data.forEach(b=>out.push(b));
+    [].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(f.crc),u32(f.data.length),u32(f.data.length),u16(f.name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset)).forEach(b=>central.push(b));
+    f.name.forEach(b=>central.push(b));
+    offset+=lh.length+f.name.length+f.data.length;
+  });
+  const eocd=[].concat(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(central.length),u32(offset),u16(0));
+  return new Uint8Array(out.concat(central).concat(eocd));
+}
+function exportXLSX(){
+  try{
+    const {cols,rows}=buildTableData();
+    const blob=new Blob([xlsxFileBytes(cols,rows)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
+    const d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    a.download='通信人记账_'+ds+'.xlsx';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(e){alert('Excel 导出失败：'+e.message)}
+}
+function exportCSV(){
+  const {cols,rows}=buildTableData();
+  const q=v=>'"'+String(v==null?'':v).replace(/[\r\n]+/g,' ').replace(/"/g,'""')+'"'; // 转义逗号/引号/换行
+  const csvRows=[cols.map(q).join(',')].concat(rows.map(r=>r.map(q).join(',')));
+  const csv='\ufeff'+csvRows.join('\r\n'); // BOM 头保证中文正常显示
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;
