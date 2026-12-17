@@ -156,7 +156,8 @@
   .cat-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
   .cat-row input{flex:1;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;outline:0}
   .cat-row .del{border:0;background:var(--red-l);color:var(--red);font-size:11px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;flex:0 0 auto}
-  .cat-row .drag-handle{flex:0 0 auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--sub);font-size:15px;line-height:1;padding:5px 3px;letter-spacing:-2px}
+  .cat-row .drag-handle{flex:0 0 auto;width:22px;height:30px;cursor:grab;touch-action:none;position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .cat-row .drag-handle::before{content:"";position:absolute;left:5px;top:9px;width:12px;height:2px;border-radius:2px;background:var(--sub);box-shadow:0 5px 0 var(--sub),0 10px 0 var(--sub)}
   .cat-row.drag{opacity:.9;background:var(--tag-bg);box-shadow:0 4px 12px rgba(0,0,0,.12);border-radius:8px;border-bottom-color:transparent}
   .cat-row .exp-toggle{flex:0 0 auto;border:1px solid var(--line);background:var(--bg);color:var(--sub);font-size:10px;font-weight:700;padding:5px 7px;border-radius:7px;cursor:pointer;white-space:nowrap}
   .cat-row .exp-toggle.off{background:var(--red-l);color:var(--red);border-color:transparent}
@@ -546,7 +547,7 @@ function renderCatList(){
   list.innerHTML=categories.map(c=>{
     const off=noExportCats.includes(c.id);
     return `<div class="cat-row" data-id="${c.id}">
-      <span class="drag-handle" title="长按拖动排序">⠿</span>
+      <span class="drag-handle" title="长按拖动排序"></span>
       <input value="${esc(c.name)}" onblur="renameCat(${c.id},this.value)" onkeydown="if(event.key==='Enter')this.blur()">
       <button class="exp-toggle ${off?'off':''}" onclick="toggleExport(${c.id})" title="点击切换是否导出到表格">${off?'隐藏':'导出'}</button>
       <button class="del" onclick="askDelCat(${c.id})">删除</button>
@@ -560,29 +561,34 @@ function toggleExport(id){
   if(i>=0)noExportCats.splice(i,1); else noExportCats.push(id);
   saveData();renderCatList();
 }
-// 长按手柄拖拽排序（指针事件，手机触屏同样可用）
+// 长按手柄拖拽排序（touch 事件为主，兼容手机内置浏览器；去掉易误判的移动阈值）
 function initCatDrag(list){
   list.querySelectorAll('.drag-handle').forEach(h=>{
-    let timer=null,dragging=false,startY=0,moved=false,row=null;
+    let timer=null,dragging=false,startY=0,row=null,touchId=null;
+    // 长按手柄时禁止系统弹出「复制/翻译/选择」菜单
+    h.addEventListener('contextmenu',e=>e.preventDefault());
+    h.addEventListener('selectstart',e=>e.preventDefault());
     const clear=()=>{ if(timer){clearTimeout(timer);timer=null} };
-    h.onpointerdown=e=>{
-      if(e.button!==undefined&&e.button!==0)return;
-      clear();row=h.closest('.cat-row');startY=e.clientY;moved=false;dragging=false;
-      try{h.setPointerCapture(e.pointerId)}catch(_){}
-      timer=setTimeout(()=>{ if(moved)return;dragging=true;row.classList.add('drag');if(navigator.vibrate)navigator.vibrate(15) },260);
-      e.preventDefault();
+    const start=(clientY,id)=>{
+      clear();row=h.closest('.cat-row');startY=clientY;touchId=id;dragging=false;
+      timer=setTimeout(()=>{
+        timer=null;if(!row)return;
+        dragging=true;row.classList.add('drag');
+        if(navigator.vibrate)navigator.vibrate(15);
+      },280);
     };
-    h.onpointermove=e=>{
-      if(Math.abs(e.clientY-startY)>8)moved=true;
+    const move=(clientX,clientY,id)=>{
+      if(id!==touchId)return;
+      if(!dragging&&Math.abs(clientY-startY)>10)clear(); // 还没激活就明显滑动=用户想滚动，取消
       if(!dragging||!row)return;
-      e.preventDefault();
-      const under=document.elementFromPoint(e.clientX,e.clientY);
+      const under=document.elementFromPoint(clientX,clientY);
       const t=under&&under.closest('.cat-row');
       if(!t||t===row||t.parentNode!==list)return;
       const r=t.getBoundingClientRect();
-      if(e.clientY<r.top+r.height/2)list.insertBefore(row,t); else list.insertBefore(row,t.nextSibling);
+      if(clientY<r.top+r.height/2)list.insertBefore(row,t); else list.insertBefore(row,t.nextSibling);
     };
-    const end=()=>{
+    const end=(id)=>{
+      if(id!==null&&id!==touchId)return;
       clear();
       if(dragging){
         dragging=false;if(row)row.classList.remove('drag');
@@ -590,9 +596,30 @@ function initCatDrag(list){
         categories.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
         saveData();renderFilters();
       }
-      row=null;
+      row=null;touchId=null;
     };
-    h.onpointerup=end;h.onpointercancel=end;
+    // 触屏
+    h.addEventListener('touchstart',e=>{
+      const t=e.touches[0];if(!t)return;
+      e.preventDefault(); // 不让长按触发文字选中/滚动
+      start(t.clientY,t.identifier);
+    },{passive:false});
+    h.addEventListener('touchmove',e=>{
+      const t=[...e.touches].find(x=>x.identifier===touchId);if(!t)return;
+      e.preventDefault();
+      move(t.clientX,t.clientY,t.identifier);
+    },{passive:false});
+    h.addEventListener('touchend',e=>{
+      const changed=[...e.changedTouches].find(x=>x.identifier===touchId);
+      end(changed?touchId:null);
+    });
+    h.addEventListener('touchcancel',()=>end(null));
+    // 鼠标（桌面调试用）
+    if(!('ontouchstart' in window)){
+      h.addEventListener('mousedown',e=>{ if(e.button!==0)return;e.preventDefault();start(e.clientY,'mouse') });
+      window.addEventListener('mousemove',e=>move(e.clientX,e.clientY,'mouse'));
+      window.addEventListener('mouseup',()=>end('mouse'));
+    }
   });
 }
 function renameCat(id,val){
@@ -706,17 +733,21 @@ function clearTrash(){trash=[];renderTrash()}
 
 // ---------- 渲染 ----------
 function filteredProfiles(){
-  // 按类目/时间筛选时只保留命中的业务；"全部且无筛选"视图下保留空业务档案（手动新建、还没加业务的号码也要能看到）
+  // 时间筛选按「开号日期」判断整个号码（与生成图片/导出表格一致）；类目/来源筛选保留命中的业务
   const filteringByTag = activeTag!=='全部';
   const filteringByTime = timeRange && timeRange!=='all';
   return profiles.map(p=>{
+    if(filteringByTime && !dateInRange(bizDate(p.openDate)))return null; // 开号日期不在范围内，整个号码不显示
     let bizs=p.bizs;
     if(filteringByTag)bizs=bizs.filter(b=>b.tags.includes(activeTag));
-    if(filteringByTime)bizs=bizs.filter(b=>dateInRange(bizDate(b)));
     if(sourceFilter)bizs=bizs.filter(b=>b.source===sourceFilter);
     if(keyword){ bizs=p.phone.includes(keyword)?bizs:[]; }
     return {phone:p.phone,bizs,all:p.bizs,openDate:p.openDate,cats:profileCats(p)};
-  }).filter(p=> (filteringByTag || keyword || filteringByTime || sourceFilter) ? p.bizs.length>0 : true);
+  }).filter(p=>{
+    if(!p)return false;
+    if(filteringByTag || keyword || sourceFilter)return p.bizs.length>0;
+    return true;
+  });
 }
 function renderStats(){
   // 统计跟随当前筛选（含时间筛选），金额只算命中筛选的业务
