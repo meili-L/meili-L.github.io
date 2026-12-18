@@ -4,19 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="魅离的个人作品集 — 小程序、网页工具，以及一些认真做过的东西。">
+  <meta name="theme-color" content="#0e1626">
   <title>魅离的作品集</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzViNTQ3MCIvPgogIDxjaXJjbGUgY3g9IjE2IiBjeT0iMTYiIHI9IjYiIGZpbGw9IiNmOGY3ZjkiLz4KPC9zdmc+Cg==">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzBFMTYyNiIvPjxjaXJjbGUgY3g9IjE2IiBjeT0iMTYiIHI9IjYiIGZpbGw9IiMzN0NDQTMiLz48L3N2Zz4=">
   <style>
 /* ---------- Design tokens ---------- */
 :root {
-  --bg: #f8f7f9;
-  --bg-soft: #ece9ef;
-  --ink: #2f2d38;
-  --ink-soft: #6d6878;
-  --ink-faint: #9b96a6;
-  --line: #e3e0e8;
-  --accent: #5b5470;
-  --accent-soft: #ded9e6;
+  --bg: #0e1626;
+  --bg-soft: #18233b;
+  --ink: #e8ecf4;
+  --ink-soft: #a9b4c8;
+  --ink-faint: #7c8aa3;
+  --line: #2a3852;
+  --accent: #37cca3;
+  --accent-soft: rgba(55, 204, 163, 0.30);
   --radius: 14px;
   --wrap: 1120px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -48,7 +49,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 .skip-link {
   position: absolute; left: -9999px; top: 8px; z-index: 99;
-  background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px;
+  background: var(--accent); color: #0e1626; padding: 8px 14px; border-radius: 8px;
 }
 .skip-link:focus { left: 12px; }
 
@@ -105,8 +106,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .btn:hover { transform: translateY(-2px); }
 .btn:active { transform: translateY(0) scale(0.98); }
-.btn-primary { background: var(--ink); color: #fff; }
-.btn-primary:hover { background: var(--accent); }
+.btn-primary { background: var(--accent); color: #0e1626; }
+.btn-primary:hover { background: #5fe0b8; }
 .btn-ghost { border-color: var(--line); color: var(--ink); background: transparent; }
 .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
 .arrow { font-size: 13px; opacity: 0.75; }
@@ -137,7 +138,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s var(--ease);
 }
 .filter:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
-.filter.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.filter.is-active { background: var(--accent); border-color: var(--accent); color: #0e1626; }
 
 .works-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
 .work-card { display: block; animation: cardIn 0.5s var(--ease) both; }
@@ -182,6 +183,23 @@ ul { margin: 0; padding: 0; list-style: none; }
 .work-desc { margin: 0; font-size: 14px; color: var(--ink-soft); line-height: 1.65; max-width: 46ch; }
 .work-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
 .tag { font-size: 11px; padding: 4px 10px; border-radius: 6px; background: var(--bg-soft); color: var(--ink-soft); }
+/* 非 featured 卡：动画与文字包进同一张卡片，中间用分隔线区分 */
+.work-card:not(.is-featured) {
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--radius);
+  overflow: hidden; transition: border-color 0.25s ease, transform 0.25s var(--ease), box-shadow 0.25s ease;
+}
+.work-card:not(.is-featured):hover {
+  border-color: var(--accent); transform: translateY(-3px);
+  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.55);
+}
+.work-card:not(.is-featured) .work-media { border: 0; border-radius: 0; }
+.work-card:not(.is-featured) .work-body {
+  position: relative; padding: 18px 20px 20px; border-top: 1px solid var(--line);
+}
+.work-card:not(.is-featured) .work-body::before {
+  content: ""; position: absolute; top: -1px; left: 20px;
+  width: 34px; height: 2px; border-radius: 2px; background: var(--accent);
+}
 .empty-state { padding: 60px 0; text-align: center; color: var(--ink-faint); }
 
 /* ---------- 作品微动画封面（贴真机界面 · 动态演示） ---------- */
@@ -531,7 +549,7 @@ ul { margin: 0; padding: 0; list-style: none; }
     <section class="hero" id="top">
       <div class="wrap hero-inner">
         <div class="hero-copy">
-          <p class="eyebrow reveal">独立开发者 · 做点小东西</p>
+          <p class="eyebrow reveal">独立开发者 · 做点小东西 · AI 生成</p>
           <h1 class="hero-title reveal">让想法 <span class="accent-line">落地</span></h1>
           <p class="hero-desc reveal">写小程序、做幻灯片、搭网页。<br>这里放着我做过的一些东西，不多，但都是认真做的。</p>
           <div class="hero-actions reveal">
