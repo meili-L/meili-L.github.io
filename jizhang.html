@@ -62,6 +62,14 @@
   .alarm-card button{width:100%;border:0;border-radius:11px;padding:12px;font-size:14px;font-weight:700;cursor:pointer}
   .alarm-card .ok{background:var(--brand);color:#fff}
   .alarm-card .later{margin-top:9px;background:var(--bg);color:var(--sub)}
+  /* 系统通知授权卡片 */
+  .notif-bar{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:11px;padding:10px 11px;margin:2px 0 12px;background:#fcfdff}
+  .notif-bar .nb-ico{font-size:20px;flex:0 0 auto}
+  .notif-bar .nb-tx{flex:1;min-width:0}
+  .notif-bar .nb-tx b{font-size:12px;color:var(--ink);display:block;margin-bottom:2px}
+  .notif-bar .nb-tx small{font-size:10px;color:var(--sub);line-height:1.5;display:block}
+  .notif-bar button{flex:0 0 auto;border:0;border-radius:8px;padding:8px 11px;font-size:11px;font-weight:700;cursor:pointer;background:var(--brand);color:#fff}
+  .notif-bar button.off{background:var(--bg);color:var(--sub)}
 .btn-row{display:flex;gap:10px;margin-top:14px}
 .btn-row button{flex:1;padding:12px;border:0;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer}
 .btn-primary{background:var(--brand);color:#fff}
@@ -414,6 +422,11 @@
     <button class="close" onclick="closeModal('remindModal')">&times;</button>
     <h2>⏰ 提醒中心</h2>
     <div class="desc">给号码或事情设个时间，到点页面会弹窗提醒并响铃。需保持页面开着（后台标签页也行）；关掉页面不会响。</div>
+    <div class="notif-bar">
+      <div class="nb-ico">🔔</div>
+      <div class="nb-tx"><b id="notifTitle">手机通知：未开启</b><small id="notifDesc">开启后，到点会在手机通知栏也弹一条。iPhone 需先把本页「添加到主屏幕」再打开才支持。</small></div>
+      <button id="notifBtn" onclick="requestNotif()">开启</button>
+    </div>
     <div class="rem-list" id="remList"></div>
     <button class="addbiz" onclick="openRemForm()">+ 新增提醒</button>
   </div></div>
@@ -994,13 +1007,58 @@ function saveOpenDate(){
 }
 
 // ---------- 提醒 ----------
+// ---------- 系统通知（页面开着时，在通知栏也弹一条） ----------
+const NOTIF_ICON='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#37CCA3"/><text x="32" y="44" font-size="36" text-anchor="middle">账</text></svg>');
+function notifSupported(){return typeof Notification!=='undefined'}
+function updateNotifUI(){
+  const t=document.getElementById('notifTitle'),d=document.getElementById('notifDesc'),b=document.getElementById('notifBtn');
+  if(!t||!b)return;
+  if(!notifSupported()){
+    t.textContent='手机通知：此浏览器不支持';
+    d.textContent='你用的浏览器不支持网页通知；页面内弹窗和响铃仍然正常。';
+    b.style.display='none';return;
+  }
+  const p=Notification.permission;
+  if(p==='granted'){
+    t.textContent='手机通知：已开启 ✓';
+    d.textContent='到点会在通知栏也弹一条（页面需开着）。';
+    b.textContent='已开启';b.className='off';b.onclick=null;
+  }else if(p==='denied'){
+    t.textContent='手机通知：已被拒绝';
+    d.textContent='请在浏览器设置里允许本页通知权限（地址栏左边的锁形图标 → 通知 → 允许）。';
+    b.textContent='查看方法';b.className='off';b.onclick=()=>alert('在浏览器地址栏左侧的锁形图标/站点设置里，把「通知」改为允许');
+  }else{
+    t.textContent='手机通知：未开启';
+    d.textContent='开启后，到点会在手机通知栏也弹一条。iPhone 需先把本页「添加到主屏幕」再打开才支持。';
+    b.textContent='开启';b.className='';b.onclick=requestNotif;
+  }
+}
+function requestNotif(){
+  if(!notifSupported()){alert('此浏览器不支持网页通知');return}
+  try{
+    const pr=Notification.requestPermission(p=>{updateNotifUI();if(p==='granted')sendTestNotif()});
+    if(pr&&pr.then)pr.then(()=>{updateNotifUI();if(Notification.permission==='granted')sendTestNotif()});
+  }catch(e){alert('开启通知失败：'+e.message)}
+}
+function sendTestNotif(){try{new Notification('轻账本 · 通知已开启',{body:'到点会在通知栏提醒你',icon:NOTIF_ICON})}catch(e){}}
+function sendNotif(r){
+  if(!notifSupported()||Notification.permission!=='granted')return;
+  try{
+    const n=new Notification(r.title||'轻账本提醒',{
+      body:r.phone?('号码 '+r.phone+' · 到时间了'):'到时间了，记得处理这件事',
+      icon:NOTIF_ICON,tag:'qzb-rem-'+r.id
+    });
+    if(n&&n.onclick)n.onclick=()=>{try{window.focus()}catch(e){}};
+  }catch(e){console.warn('发送通知失败',e)}
+}
+
 let alarmCur=null; // 当前弹出的提醒
 function fmtRemTime(iso){
   const d=new Date(iso);if(isNaN(d))return iso;
   const p=n=>String(n).padStart(2,'0');
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
 }
-function openReminders(){renderRemList();document.getElementById('remindModal').classList.add('show')}
+function openReminders(){renderRemList();updateNotifUI();document.getElementById('remindModal').classList.add('show')}
 function renderRemList(){
   const box=document.getElementById('remList');
   if(!reminders.length){box.innerHTML='<div class="empty" style="padding:22px 0">还没有提醒。点下面「新增提醒」加一个。</div>';updateRemindDot();return}
@@ -1080,6 +1138,7 @@ function fireAlarm(r){
   document.getElementById('alarmPhone').textContent=r.phone?('号码 '+r.phone):'自定义事项';
   document.getElementById('alarmModal').classList.add('show');
   playBell();
+  sendNotif(r);
 }
 function playBell(){
   try{
