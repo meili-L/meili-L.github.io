@@ -247,12 +247,63 @@
   .ocrstat.show{display:block}
   .rec-card{border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:11px;background:#fcfdff}
   .rec-card h4{font-size:12px;color:var(--brand2);margin-bottom:8px}
+
+  /* ===== 业务账 / 日常账 模式切换 ===== */
+  .mode-tabs{display:flex;gap:0;background:var(--brand2);padding:0 20px;position:sticky;top:0;z-index:30}
+  .mode-tab{flex:0 0 auto;border:0;background:transparent;color:rgba(255,255,255,.6);
+            font-size:14px;font-weight:700;padding:11px 18px 10px;cursor:pointer;position:relative;letter-spacing:.02em}
+  .mode-tab.on{color:#fff}
+  .mode-tab.on::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--brand)}
+  /* 让切到日常账时 app-head 顶部更紧凑 */
+  #viewDaily .app-head{padding-top:10px}
+
+  /* ===== 日常账 ===== */
+  .d-search{margin-top:12px;display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+  .d-search input{border:0;outline:0;font-size:13px;width:100%;background:transparent;color:var(--ink)}
+  .d-search svg{width:16px;height:16px;flex:0 0 auto;color:var(--sub)}
+  .d-typepick{display:flex;gap:8px}
+  .d-typepick button{flex:1;border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:10px;padding:10px;font-size:14px;font-weight:700;cursor:pointer}
+  .d-typepick button.on[data-t="out"]{background:var(--red-l);color:var(--red);border-color:#f3c9c9}
+  .d-typepick button.on[data-t="in"]{background:var(--green-l);color:var(--green);border-color:#bfe6d5}
+  /* 类目占比图 */
+  .d-chart{background:var(--card);border-radius:14px;margin-top:14px;padding:13px 14px;box-shadow:var(--shadow);border:1px solid #f0f2f7}
+  .d-chart .dch-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--sub);margin-bottom:10px}
+  .d-chart .dch-head b{color:var(--ink);font-size:13px}
+  .dch-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .dch-row:last-child{margin-bottom:0}
+  .dch-name{flex:0 0 52px;font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dch-track{flex:1;min-width:0;display:block;height:9px;border-radius:9px;background:var(--gray-l);overflow:hidden}
+  .dch-fill{display:block;height:100%;border-radius:9px;transition:width .4s var(--ease)}
+  .dch-amt{flex:0 0 74px;text-align:right;font-size:11px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+  .dch-amt small{font-weight:600;color:var(--sub);font-size:9px}
+  /* 流水列表：按日分组 */
+  .d-day{margin-top:16px}
+  .d-day-h{display:flex;align-items:center;justify-content:space-between;padding:0 4px 7px;font-size:11px;font-weight:700;color:var(--sub)}
+  .d-day-h .dsum{font-variant-numeric:tabular-nums}
+  .d-day-h .dsum i{font-style:normal;color:var(--red)}
+  .d-day-h .dsum em{font-style:normal;color:var(--green)}
+  .d-rec{display:flex;align-items:center;gap:11px;background:var(--card);border-radius:12px;padding:11px 12px;margin-bottom:8px;box-shadow:var(--shadow);border:1px solid #f0f2f7;user-select:none}
+  .d-rec .d-ico{width:36px;height:36px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;font-size:16px;font-weight:800}
+  .d-rec .d-meta{flex:1;min-width:0}
+  .d-rec .d-cat{font-size:13px;font-weight:700;color:var(--ink)}
+  .d-rec .d-note{font-size:11px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .d-rec .d-right{text-align:right;flex:0 0 auto}
+  .d-rec .d-amt{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .d-rec .d-amt.out{color:var(--ink)}
+  .d-rec .d-amt.in{color:var(--green)}
+  .d-rec .d-pay{font-size:10px;color:var(--sub);margin-top:2px}
 </style>
 
 <!-- Copyright © 2026 魅离 (meili-L). All rights reserved. 原创工具，未经许可请勿商用。 -->
   </head>
 <body>
 <div class="phone">
+  <!-- 业务账 / 日常账 模式切换 -->
+  <div class="mode-tabs" id="modeTabs">
+    <button class="mode-tab on" data-mode="biz" onclick="switchMode('biz')">业务账</button>
+    <button class="mode-tab" data-mode="daily" onclick="switchMode('daily')">日常账</button>
+  </div>
+  <div id="viewBiz">
   <div class="scroll">
     <div class="app-head">
       <h1><a class="backbtn" href="index.html" title="返回作品集" aria-label="返回作品集">←</a>轻账本
@@ -503,6 +554,142 @@
     <input type="file" id="importFile" class="file-input" accept="application/json,.json" onchange="importBackup(event)">
     <div class="hint">「导出表格(Excel)」生成 xlsx 文件，Excel/WPS 打开中文不乱码、可编辑；「导出CSV」是纯文本表格，部分软件可能乱码。「导出备份」是给程序恢复用的文件。导入会覆盖当前数据，请谨慎。</div>
   </div></div>
+  </div><!-- /viewBiz -->
+
+  <!-- ============ 日常账视图（流水账） ============ -->
+  <div id="viewDaily" style="display:none">
+    <div class="scroll">
+      <div class="app-head">
+        <h1><a class="backbtn" href="index.html" title="返回作品集" aria-label="返回作品集">←</a>日常账
+          <button class="headbtn act" onclick="dOpenPoster()" title="生成图片">📷</button>
+          <button class="headbtn act" onclick="dOpenBackup()" title="备份/恢复">💾</button>
+          <button class="headbtn act" onclick="dOpenCat()" title="管理类目">🏷️</button>
+        </h1>
+        <div class="sub">每一笔收支，清清楚楚 · 数据只存本机 · 类目自己定</div>
+        <div class="stats">
+          <div class="stat"><div class="n" id="dToday">0</div><div class="l">今日支出</div></div>
+          <div class="stat"><div class="n" id="dMonthOut">0</div><div class="l">本月支出</div></div>
+          <div class="stat"><div class="n" id="dMonthIn">0</div><div class="l">本月收入</div></div>
+          <div class="stat"><div class="n" id="dBalance">0</div><div class="l">本月结余</div></div>
+        </div>
+      </div>
+      <div class="sheet">
+        <div class="tip">点右下角「＋」→ 传小票/账单截图识别，或手动记一笔。支出红色、收入绿色，按类目自动汇总。</div>
+        <div class="filters" id="dFilters"></div>
+        <div class="d-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="dKw" placeholder="搜事项 / 备注 / 类目"></div>
+        <div class="timebar"><div class="filters" id="dTimeChips"></div></div>
+        <div class="d-chart" id="dChart"></div>
+        <div id="dList"></div>
+      </div>
+    </div>
+
+    <div class="undo" id="dUndoBar"><span class="u-txt">已删除</span><button onclick="dDoUndo()">撤销</button></div>
+    <button class="fab" onclick="dOpenEntry()">+</button>
+
+    <!-- 三选一入口 -->
+    <div class="modal" id="dEntryModal"><div class="panel">
+      <button class="close" onclick="closeModal('dEntryModal')">&times;</button>
+      <h2>记一笔</h2><div class="desc">选一种方式录入，识别结果都要你确认才入库。</div>
+      <button class="m-opt" onclick="dGoCapture()"><span class="mi">📷</span><span>上传截图识别<span class="mt">小票/账单截图，本地识别不上传</span></span></button>
+      <button class="m-opt" onclick="dGoText()"><span class="mi">📝</span><span>粘贴文字识别<span class="mt">把账单文字复制进来，自动拆金额和事项</span></span></button>
+      <button class="m-opt" onclick="dOpenAdd()"><span class="mi">✍️</span><span>手动填写<span class="mt">自己填日期、类目、金额</span></span></button>
+    </div></div>
+
+    <!-- 截图识别 -->
+    <div class="modal" id="dCaptureModal"><div class="panel">
+      <button class="close" onclick="closeModal('dCaptureModal')">&times;</button>
+      <h2>上传截图识别</h2>
+      <div class="desc">只在你手机本地识别，截图不上传。首次加载中文识别包需要几秒。</div>
+      <label class="filebox"><span>📷 点这里选一张小票/账单截图</span><input type="file" id="dCaptureFile" accept="image/*"></label>
+      <div class="ocrstat" id="dOcrStatus"></div>
+      <button class="confirm" onclick="dRunOCR()">开始识别</button>
+    </div></div>
+
+    <!-- 文字识别 -->
+    <div class="modal" id="dTextModal"><div class="panel">
+      <button class="close" onclick="closeModal('dTextModal')">&times;</button>
+      <h2>粘贴文字识别</h2>
+      <div class="desc">把小票或账单的文字复制进来，自动认金额、日期、事项和类目。</div>
+      <div class="formrow"><textarea id="dPasteText" placeholder="例：&#10;2026-12-18 星巴克咖啡 35元&#10;滴滴出行 28.5元&#10;工资 8000元"></textarea></div>
+      <button class="confirm" onclick="dParseAndConfirm()">识别</button>
+    </div></div>
+
+    <!-- 识别结果确认 -->
+    <div class="modal" id="dRecognizeModal"><div class="panel">
+      <button class="close" onclick="closeModal('dRecognizeModal')">&times;</button>
+      <h2>核对识别结果</h2>
+      <div class="desc">识别可能有误，逐条核对修改，点确认才入库。</div>
+      <div id="dRecList"></div>
+      <button class="confirm" onclick="dConfirmRecognized()">确认全部入库</button>
+    </div></div>
+
+    <!-- 新增/编辑一笔 -->
+    <div class="modal" id="dAddModal"><div class="panel">
+      <button class="close" onclick="closeModal('dAddModal')">&times;</button>
+      <h2 id="dAddTitle">记一笔</h2>
+      <div class="formrow"><label>类型</label><div class="d-typepick"><button type="button" class="on" id="dTypeOut" onclick="dSetType('out')">支出</button><button type="button" id="dTypeIn" onclick="dSetType('in')">收入</button></div></div>
+      <div class="twocol">
+        <div class="formrow"><label>金额（元）</label><input id="dAmount" type="number" inputmode="decimal" placeholder="0.00"></div>
+        <div class="formrow"><label>日期</label><input id="dDate" type="date"></div>
+      </div>
+      <div class="formrow"><label>类目（点选）</label><div class="tagpick" id="dCatPick"></div></div>
+      <div class="formrow"><label>事项 / 备注</label><input id="dNote" placeholder="如：午饭、打车、工资"></div>
+      <div class="formrow"><label>支付方式（可选）</label><select id="dPay"><option value="">不填</option><option>微信</option><option>支付宝</option><option>银行卡</option><option>现金</option><option>其他</option></select></div>
+      <button class="confirm" onclick="dSaveRecord()" id="dSaveBtn">记下这一笔</button>
+      <button class="dangerbtn" onclick="dDelFromEdit()" id="dDelBtn" style="display:none">删除这一笔</button>
+    </div></div>
+
+    <!-- 类目管理 -->
+    <div class="modal" id="dCatModal"><div class="panel">
+      <button class="close" onclick="closeModal('dCatModal')">&times;</button>
+      <h2>管理类目</h2>
+      <div class="desc">支出类目和收入类目分开。改名直接改文字，已有记录自动跟着变；点色块 🎨 给类目设颜色；删除后记录保留。</div>
+      <div style="font-size:12px;font-weight:700;color:var(--sub);margin:6px 0 2px">支出类目</div>
+      <div id="dCatListOut"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--sub);margin:14px 0 2px">收入类目</div>
+      <div id="dCatListIn"></div>
+      <div class="cat-add"><input id="dNewCat" placeholder="新类目名称"><button onclick="dAddCat()">添加</button></div>
+      <div class="formrow" style="margin-top:10px"><label>新类目属于</label><select id="dNewCatKind"><option value="out">支出</option><option value="in">收入</option></select></div>
+    </div></div>
+
+    <!-- 类目颜色选择 -->
+    <div class="color-modal" id="dColorModal"><div class="color-panel">
+      <h3 id="dColorTitle">选择颜色</h3><div class="cd">选一个颜色，或点「×」恢复默认；类目标签会跟着变色。</div>
+      <div class="swatches" id="dSwatches"></div>
+      <button class="dangerbtn" onclick="closeModal('dColorModal')">取消</button>
+    </div></div>
+
+    <!-- 长图 -->
+    <div class="modal" id="dPosterModal"><div class="panel">
+      <button class="close" onclick="closeModal('dPosterModal')">&times;</button>
+      <h2>生成账单长图</h2>
+      <div class="desc">统计当前筛选结果，生成一张图片，可长按保存到手机相册。</div>
+      <div class="poster" id="dPosterBox"></div>
+      <div class="btn-row"><button class="btn-primary" onclick="dMakePosterImage()">🖼️ 生成图片</button></div>
+      <div id="dPosterImgWrap" style="display:none;margin-top:14px">
+        <img class="poster-img" id="dPosterImg" alt="生成的长图，长按保存">
+        <div class="hint">图片已生成 ✅ 长按图片 → 保存到相册</div>
+      </div>
+    </div></div>
+
+    <!-- 备份 -->
+    <div class="modal" id="dBackupModal"><div class="panel">
+      <button class="close" onclick="closeModal('dBackupModal')">&times;</button>
+      <h2>数据备份 / 恢复</h2>
+      <div class="backup-info" id="dBackupInfo"></div>
+      <div class="desc">数据只存在这台设备的浏览器里，和业务账分开保存。建议定期导出备份文件。</div>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="dExportXLSX()">📊 导出表格(Excel)</button>
+        <button class="btn-ghost" onclick="dExportCSV()">📄 导出CSV</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn-ghost" onclick="dExportBackup()">⬇️ 导出备份</button>
+        <button class="btn-ghost" onclick="document.getElementById('dImportFile').click()">⬆️ 导入恢复</button>
+      </div>
+      <input type="file" id="dImportFile" class="file-input" accept="application/json,.json" onchange="dImportBackup(event)">
+      <div class="hint">「导出备份」是给程序恢复用的文件。导入会覆盖当前日常账数据，不影响业务账，请谨慎。</div>
+    </div></div>
+  </div><!-- /viewDaily -->
 </div>
 
 <script>
@@ -1383,7 +1570,11 @@ function showConfirm(title,desc,fn){
   document.getElementById('cfTitle').textContent=title;
   document.getElementById('cfDesc').textContent=desc;
   document.getElementById('cfOk').onclick=fn;
-  document.getElementById('confirmModal').classList.add('show');
+  // 通用确认框平时挂在业务账视图里；日常账弹确认时临时移到日常账视图，保证可见
+  const box=document.getElementById('confirmModal');
+  const host=dMode==='daily'?document.getElementById('viewDaily'):document.getElementById('viewBiz');
+  if(box.parentNode!==host)host.appendChild(box);
+  box.classList.add('show');
 }
 function closeModal(id){document.getElementById(id).classList.remove('show')}
 
@@ -1682,9 +1873,525 @@ function importBackup(event){
   };
   reader.readAsText(file);
 }
+/* ==================================================================
+   ====================== 日常账（流水账，独立于业务账） ======================
+   数据键 daily_records_v1；所有函数以 d 开头，绝不触碰业务账变量。
+   ================================================================== */
+const D_STORE_KEY='daily_records_v1';
+const D_DEFAULT_OUT=[{id:1,name:'餐饮'},{id:2,name:'交通'},{id:3,name:'购物'},
+  {id:4,name:'居家'},{id:5,name:'娱乐'},{id:6,name:'医疗'},{id:7,name:'人情'},{id:8,name:'其他'}];
+const D_DEFAULT_IN=[{id:1,name:'工资'},{id:2,name:'红包'},{id:3,name:'理财'},{id:4,name:'兼职'},{id:5,name:'其他收入'}];
+const D_ICONS={餐饮:'🍚',交通:'🚕',购物:'🛍️',居家:'🏠',娱乐:'🎮',医疗:'💊',人情:'🎁',其他:'📌',
+  工资:'💰',红包:'🧧',理财:'📈',兼职:'🛠️',其他收入:'💵'};
+let dRecords=[];            // {id,type:'out'|'in',amount,cat,catKind,note,pay,date,createdAt}
+let dOutCats=[],dInCats=[];
+let dCatSeqOut=9,dCatSeqIn=6;
+let dActiveCat='全部',dTime='all',dKw='',dFilterType='';
+let dEditId=null,dFormType='out',dFormCat='',dColorCatId=null;
+let dUndoItem=null,dUndoTimer=null,dRecognized=[];
+
+function dDefaultCats(){dOutCats=D_DEFAULT_OUT.map(x=>({...x}));dInCats=D_DEFAULT_IN.map(x=>({...x}));dCatSeqOut=9;dCatSeqIn=6}
+function dLoad(){
+  try{
+    const raw=localStorage.getItem(D_STORE_KEY);
+    if(!raw){dDefaultCats();return}
+    const o=JSON.parse(raw);
+    dRecords=Array.isArray(o.records)?o.records:[];
+    dOutCats=Array.isArray(o.outCats)&&o.outCats.length?o.outCats:D_DEFAULT_OUT.map(x=>({...x}));
+    dInCats=Array.isArray(o.inCats)&&o.inCats.length?o.inCats:D_DEFAULT_IN.map(x=>({...x}));
+    dCatSeqOut=Number(o.catSeqOut)||9;dCatSeqIn=Number(o.catSeqIn)||6;
+  }catch(e){console.warn('日常账读取失败',e);dDefaultCats()}
+}
+function dSave(){
+  try{localStorage.setItem(D_STORE_KEY,JSON.stringify({records:dRecords,outCats:dOutCats,inCats:dInCats,catSeqOut:dCatSeqOut,catSeqIn:dCatSeqIn,savedAt:Date.now()}))}
+  catch(e){console.warn('日常账保存失败',e)}
+}
+function dCatsOf(kind){return kind==='in'?dInCats:dOutCats}
+function dCatColor(name,kind){
+  const c=dCatsOf(kind).find(x=>x.name===name);
+  return c&&c.color?c.color:null;
+}
+function dCatIcon(name){return D_ICONS[name]||'📌'}
+function dTodayStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function dMonthStr(){return dTodayStr().slice(0,7)}
+function dInTime(date){
+  if(!dTime||dTime==='all')return true;
+  if(!date)return false;
+  if(dTime==='month')return date.slice(0,7)===dMonthStr();
+  if(dTime==='last30'){const cut=new Date(Date.now()-30*86400000),p=n=>String(n).padStart(2,'0');const cs=cut.getFullYear()+'-'+p(cut.getMonth()+1)+'-'+p(cut.getDate());return date>=cs&&date<=dTodayStr()}
+  return true;
+}
+function dFiltered(){
+  return dRecords.filter(r=>{
+    if(dFilterType&&r.type!==dFilterType)return false;
+    if(!dInTime(r.date))return false;
+    if(dActiveCat!=='全部'&&r.cat!==dActiveCat)return false;
+    if(dKw){const s=(r.note||'')+' '+(r.cat||'')+' '+(r.pay||'');if(!s.toLowerCase().includes(dKw.toLowerCase()))return false}
+    return true;
+  }).slice().sort((a,b)=>{
+    if(a.date!==b.date)return a.date<b.date?1:-1;
+    return (b.createdAt||0)-(a.createdAt||0);
+  });
+}
+function dMoney(n){n=Number(n)||0;return n.toFixed(2)}
+
+// ---------- Tab 切换 ----------
+let dMode='biz';
+function switchMode(mode){
+  if(mode!=='biz'&&mode!=='daily')return;
+  dMode=mode;
+  document.getElementById('viewBiz').style.display=mode==='biz'?'':'none';
+  document.getElementById('viewDaily').style.display=mode==='daily'?'':'none';
+  document.querySelectorAll('.mode-tab').forEach(t=>t.classList.toggle('on',t.dataset.mode===mode));
+  if(mode==='daily')dRender();
+  try{window.scrollTo({top:0})}catch(e){}
+}
+
+// ---------- 日常账筛选 ----------
+function dRenderFilters(){
+  const f=document.getElementById('dFilters');
+  let html=`<div class="chip ${dActiveCat==='全部'?'on':''}" data-c="全部">全部</div>`;
+  dOutCats.concat(dInCats).forEach(c=>{
+    const on=dActiveCat===c.name,col=c.color;
+    let st='';
+    if(col)st=` style="background:${on?col:hex2rgba(col,.12)};color:${on?'#fff':col};border-color:${col}"`;
+    html+=`<div class="chip ${on?'on':''}"${st} data-c="${esc(c.name)}">${esc(c.name)}</div>`;
+  });
+  html+=`<div class="chip manage" id="dManageChip">＋ 管理</div>`;
+  f.innerHTML=html;
+  f.querySelectorAll('.chip[data-c]').forEach(c=>c.onclick=()=>{dActiveCat=c.dataset.c;dRenderFilters();dRender()});
+  document.getElementById('dManageChip').onclick=dOpenCat;
+}
+function dRenderTimeChips(){
+  const opts=[['all','全部时间'],['month','本月'],['last30','近30天']];
+  const f=document.getElementById('dTimeChips');
+  f.innerHTML=opts.map(([k,v])=>`<div class="chip ${dTime===k?'on':''}" data-r="${k}">${v}</div>`).join('');
+  f.querySelectorAll('.chip[data-r]').forEach(c=>c.onclick=()=>{dTime=c.dataset.r;dRenderTimeChips();dRender()});
+}
+
+// ---------- 日常账统计 ----------
+function dRenderStats(){
+  const today=dTodayStr(),month=dMonthStr();
+  let tOut=0,mOut=0,mIn=0;
+  dRecords.forEach(r=>{
+    const a=Number(r.amount)||0;
+    if(r.date===today&&r.type==='out')tOut+=a;
+    if(r.date.slice(0,7)===month){if(r.type==='out')mOut+=a;else mIn+=a}
+  });
+  document.getElementById('dToday').textContent=dMoney(tOut);
+  document.getElementById('dMonthOut').textContent=dMoney(mOut);
+  document.getElementById('dMonthIn').textContent=dMoney(mIn);
+  document.getElementById('dBalance').textContent=dMoney(mIn-mOut);
+}
+
+// ---------- 日常账类目占比图 ----------
+function dRenderChart(){
+  const box=document.getElementById('dChart');
+  const data=dFiltered().filter(r=>r.type==='out');
+  if(!data.length){box.innerHTML='<div class="dch-head"><b>支出构成</b><span>本月暂无支出</span></div>';return}
+  const sums={};data.forEach(r=>{sums[r.cat]=(sums[r.cat]||0)+(Number(r.amount)||0)});
+  const arr=Object.keys(sums).map(k=>({name:k,v:sums[k]})).sort((a,b)=>b.v-a.v).slice(0,6);
+  const total=arr.reduce((s,x)=>s+x.v,0)||1;
+  box.innerHTML='<div class="dch-head"><b>支出构成</b><span>共 '+dMoney(total)+' 元</span></div>'+arr.map(x=>{
+    const col=dCatColor(x.name,'out')||'#9aa2b1';
+    const pct=Math.round(x.v/total*100);
+    return `<div class="dch-row"><span class="dch-name">${esc(x.name)}</span>
+      <span class="dch-track"><span class="dch-fill" style="width:${pct}%;background:${col}"></span></span>
+      <span class="dch-amt">${dMoney(x.v)} <small>${pct}%</small></span></div>`;
+  }).join('');
+}
+
+// ---------- 日常账列表 ----------
+function dRender(){
+  dSave();dRenderStats();dRenderChart();
+  const data=dFiltered(),box=document.getElementById('dList');
+  if(!dRecords.length){
+    box.innerHTML='<div class="empty"><span class="big">🧾</span>还没有记录<br>点右下角「＋」用截图 / 文字识别，或手动记一笔</div>';
+    return;
+  }
+  if(!data.length){box.innerHTML='<div class="empty">没有符合条件的记录</div>';return}
+  // 按日期分组
+  const groups={};
+  data.forEach(r=>{(groups[r.date]=groups[r.date]||[]).push(r)});
+  const dates=Object.keys(groups).sort().reverse();
+  box.innerHTML=dates.map(date=>{
+    const list=groups[date];
+    let out=0,inc=0;list.forEach(r=>{if(r.type==='out')out+=Number(r.amount)||0;else inc+=Number(r.amount)||0});
+    let sum='';if(out)sum+='支 <i>'+dMoney(out)+'</i> ';if(inc)sum+='收 <em>'+dMoney(inc)+'</em>';
+    const label=date===dTodayStr()?'今天':date;
+    return `<div class="d-day"><div class="d-day-h"><span>${label}</span><span class="dsum">${sum}</span></div>
+      ${list.map(r=>{
+        const col=dCatColor(r.cat,r.catKind)||'#9aa2b1';
+        return `<div class="d-rec" data-id="${r.id}">
+          <div class="d-ico" style="background:${hex2rgba(col,.14)};color:${col}">${dCatIcon(r.cat)}</div>
+          <div class="d-meta"><div class="d-cat">${esc(r.cat)}${r.color?'':''}</div>
+            <div class="d-note">${esc(r.note||'—')}</div></div>
+          <div class="d-right"><div class="d-amt ${r.type}">${r.type==='out'?'-':'+'}${dMoney(r.amount)}</div>
+            <div class="d-pay">${esc(r.pay||'')}</div></div>
+        </div>`;
+      }).join('')}</div>`;
+  }).join('');
+  bindDRecords();
+}
+// 长按删除、单击编辑：两者分离，避免长按照片误触发编辑
+function bindDRecords(){
+  document.querySelectorAll('#dList .d-rec').forEach(el=>{
+    let timer=null,fired=false;
+    const start=()=>{fired=false;clearTimeout(timer);timer=setTimeout(()=>{fired=true;dAskDel(Number(el.dataset.id))},550)};
+    const cancel=()=>clearTimeout(timer);
+    el.addEventListener('touchstart',start,{passive:true});
+    el.addEventListener('touchend',cancel);
+    el.addEventListener('touchmove',cancel,{passive:true});
+    el.addEventListener('mousedown',start);
+    el.addEventListener('mouseup',cancel);
+    el.addEventListener('mouseleave',cancel);
+    el.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(timer);if(!fired){fired=true;dAskDel(Number(el.dataset.id))}});
+    el.addEventListener('click',()=>{setTimeout(()=>{if(!fired)editRecord(Number(el.dataset.id))},0)});
+  });
+}
+
+// ---------- 日常账增改删 ----------
+function dOpenEntry(){document.getElementById('dEntryModal').classList.add('show')}
+function dGoCapture(){closeModal('dEntryModal');document.getElementById('dCaptureModal').classList.add('show')}
+function dGoText(){closeModal('dEntryModal');document.getElementById('dTextModal').classList.add('show')}
+function dSetType(t){
+  dFormType=t;
+  document.getElementById('dTypeOut').classList.toggle('on',t==='out');
+  document.getElementById('dTypeIn').classList.toggle('on',t==='in');
+  document.getElementById('dTypeOut').dataset.t='out';
+  document.getElementById('dTypeIn').dataset.t='in';
+  dFormCat='';dRenderCatPick();
+}
+function dRenderCatPick(){
+  const el=document.getElementById('dCatPick');
+  const cats=dCatsOf(dFormType);
+  if(!cats.some(c=>c.name===dFormCat))dFormCat=cats.length?cats[0].name:'';
+  el.innerHTML=cats.map(c=>{
+    const col=c.color,on=dFormCat===c.name;
+    const st=col?` style="background:${on?col:hex2rgba(col,.12)};color:${on?'#fff':col};border-color:${col}"`:'';
+    return `<span class="tg-theme ${on?'sel':''}"${st} onclick="dPickCat('${esc(c.name)}')">${esc(c.name)}</span>`;
+  }).join('');
+}
+function dPickCat(name){dFormCat=name;dRenderCatPick()}
+function dOpenAdd(){
+  dEditId=null;dSetType('out');
+  document.getElementById('dAddTitle').textContent='记一笔';
+  document.getElementById('dAmount').value='';
+  document.getElementById('dDate').value=dTodayStr();
+  document.getElementById('dNote').value='';
+  document.getElementById('dPay').value='';
+  document.getElementById('dSaveBtn').textContent='记下这一笔';
+  document.getElementById('dDelBtn').style.display='none';
+  dRenderCatPick();
+  closeModal('dEntryModal');
+  document.getElementById('dAddModal').classList.add('show');
+}
+function editRecord(id){
+  const r=dRecords.find(x=>x.id===id);if(!r)return;
+  dEditId=id;dSetType(r.type);
+  document.getElementById('dAddTitle').textContent='修改这一笔';
+  document.getElementById('dAmount').value=r.amount;
+  document.getElementById('dDate').value=r.date;
+  document.getElementById('dNote').value=r.note||'';
+  document.getElementById('dPay').value=r.pay||'';
+  dFormCat=r.cat;dRenderCatPick();
+  document.getElementById('dSaveBtn').textContent='保存修改';
+  document.getElementById('dDelBtn').style.display='';
+  document.getElementById('dAddModal').classList.add('show');
+}
+function dSaveRecord(){
+  const amt=Number(document.getElementById('dAmount').value);
+  if(!amt||amt<=0){alert('请填写金额');return}
+  const date=document.getElementById('dDate').value||dTodayStr();
+  const note=document.getElementById('dNote').value.trim();
+  const pay=document.getElementById('dPay').value;
+  const cat=dFormCat||dCatsOf(dFormType)[0].name;
+  if(dEditId){
+    const r=dRecords.find(x=>x.id===dEditId);
+    if(r){r.type=dFormType;r.amount=amt;r.date=date;r.note=note;r.pay=pay;r.cat=cat;r.catKind=dFormType}
+  }else{
+    dRecords.push({id:Date.now()+Math.floor(Math.random()*1000),type:dFormType,amount:amt,cat,catKind:dFormType,note,pay,date,createdAt:Date.now()});
+  }
+  dSave();closeModal('dAddModal');dRender();
+}
+function dAskDel(id){
+  const r=dRecords.find(x=>x.id===id);if(!r)return;
+  showConfirm('删除这一笔？','「'+esc((r.note||r.cat).slice(0,12))+' '+dMoney(r.amount)+'元」会被移走，可点底部「撤销」。',()=>{
+    const item=JSON.parse(JSON.stringify(r));
+    dUndoItem=item;dRecords=dRecords.filter(x=>x.id!==id);
+    closeModal('confirmModal');dRender();dFlashUndo(r.cat);
+  });
+}
+function dDelFromEdit(){const id=dEditId;closeModal('dAddModal');dAskDel(id)}
+function dFlashUndo(label){
+  const bar=document.getElementById('dUndoBar');
+  bar.querySelector('.u-txt').textContent='已删除：'+label;
+  bar.classList.add('show');clearTimeout(dUndoTimer);
+  dUndoTimer=setTimeout(()=>{bar.classList.remove('show');dUndoItem=null},5000);
+}
+function dDoUndo(){
+  if(!dUndoItem)return;
+  dRecords.push(dUndoItem);dUndoItem=null;
+  document.getElementById('dUndoBar').classList.remove('show');
+  clearTimeout(dUndoTimer);dRender();
+}
+
+// ---------- 日常账类目管理 ----------
+function dOpenCat(){dRenderCatList();document.getElementById('dCatModal').classList.add('show')}
+function dRenderCatList(){
+  ['out','in'].forEach(kind=>{
+    const list=document.getElementById(kind==='out'?'dCatListOut':'dCatListIn');
+    const cats=dCatsOf(kind);
+    list.innerHTML=cats.map(c=>`<div class="cat-row" data-id="${c.id}">
+      <input value="${esc(c.name)}" onblur="dRenameCat('${kind}',${c.id},this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+      <span class="color-btn" onclick="dOpenColor('${kind}',${c.id})" title="设置颜色">🎨<i style="background:${c.color||'#b8bfcc'}"></i></span>
+      <button class="del" onclick="dDelCat('${kind}',${c.id})">删除</button>
+    </div>`).join('');
+  });
+}
+function dRenameCat(kind,id,val){
+  val=val.trim();const cats=dCatsOf(kind),c=cats.find(x=>x.id===id);
+  if(!c||!val||val===c.name){dRenderCatList();return}
+  if(cats.some(x=>x.name===val&&x.id!==id)){alert('类目名重复');dRenderCatList();return}
+  const old=c.name;c.name=val;
+  dRecords.forEach(r=>{if(r.catKind===kind&&r.cat===old)r.cat=val});
+  if(dActiveCat===old)dActiveCat=val;
+  if(dFormCat===old)dFormCat=val;
+  dSave();dRenderCatList();dRenderFilters();dRender();
+}
+function dAddCat(){
+  const el=document.getElementById('dNewCat'),val=el.value.trim();
+  const kind=document.getElementById('dNewCatKind').value;
+  if(!val)return;
+  const cats=dCatsOf(kind);
+  if(cats.some(c=>c.name===val)){alert('类目已存在');return}
+  const id=kind==='in'?dCatSeqIn++:dCatSeqOut++;
+  cats.push({id,name:val});
+  el.value='';dSave();dRenderCatList();dRenderFilters();
+}
+function dDelCat(kind,id){
+  const cats=dCatsOf(kind),c=cats.find(x=>x.id===id);if(!c)return;
+  showConfirm('删除类目「'+c.name+'」？','已有记录会保留，只去掉这个类目标签；删错可从备份恢复。',()=>{
+    dCatsOf(kind).splice(0,cats.length,...cats.filter(x=>x.id!==id));
+    if(dActiveCat===c.name)dActiveCat='全部';
+    closeModal('confirmModal');dSave();dRenderCatList();dRenderFilters();dRender();
+  });
+}
+function dOpenColor(kind,id){
+  dColorCatId={kind,id};
+  const c=dCatsOf(kind).find(x=>x.id===id);
+  document.getElementById('dColorTitle').textContent='给「'+c.name+'」选颜色';
+  const box=document.getElementById('dSwatches');
+  box.innerHTML=CAT_COLORS.map(o=>`<div class="swatch ${c.color===o.v?'on':''}" style="background:${o.v}" title="${o.n}" onclick="dSetCatColor('${o.v}')"></div>`).join('')
+    +`<div class="swatch none ${!c.color?'on':''}" title="默认" onclick="dSetCatColor('')">×</div>`;
+  document.getElementById('dColorModal').classList.add('show');
+}
+function dSetCatColor(val){
+  const c=dCatsOf(dColorCatId.kind).find(x=>x.id===dColorCatId.id);if(!c)return;
+  if(val)c.color=val;else delete c.color;
+  dSave();dRenderCatList();dRenderFilters();dRender();closeModal('dColorModal');
+}
+
+// ---------- 日常账 OCR（复用业务账内联引擎） ----------
+function dSetOcr(txt){const el=document.getElementById('dOcrStatus');if(el){el.textContent=txt;el.classList.add('show')}}
+function dRunOCR(){
+  const file=document.getElementById('dCaptureFile').files[0];
+  if(!file){dSetOcr('请先选一张截图');return}
+  dSetOcr('正在加载识别引擎…（首次稍慢）');
+  getOcrWorker().then(w=>{dSetOcr('正在识别文字…');return w.recognize(file)}).then(({data})=>{
+    const txt=data.text||'';
+    if(!txt.trim()){dSetOcr('没识别到文字，请换张更清晰的截图，或改用「粘贴文字」。');return}
+    dSetOcr('识别完成，正在提取金额和事项…');
+    dParseAndConfirm(txt);
+  }).catch(e=>{dSetOcr('识别失败：'+(e&&e.message||e)+'。可改用「粘贴文字」或「手动填写」。')});
+}
+function dDetectCat(seg){
+  const rules=[[/餐饮|饭店|餐厅|外卖|咖啡|奶茶|星巴克|food|餐|面|饭|菜/,'餐饮'],
+    [/打车|滴滴|出租|地铁|公交|加油|停车|高铁|火车|机票|交通/,'交通'],
+    [/超市|购物|淘宝|京东|拼多多|商场|衣服|鞋|购物/,'购物'],
+    [/房租|水电|物业|燃气|宽带|居家|家具|日用品/,'居家'],
+    [/电影|游戏|KTV|娱乐|门票|会员|视频|音乐/,'娱乐'],
+    [/医院|药|诊所|体检|医疗|看病/,'医疗'],
+    [/红包|礼金|人情|请客|礼/,'人情'],
+    [/工资|薪水|收入|月薪/,'工资'],
+    [/理财|基金|股票|收益|利息/,'理财'],
+    [/兼职|外快|副业/,'兼职']];
+  for(const [re,name] of rules){if(re.test(seg))return name}
+  return '';
+}
+function dParseText(text){
+  const out=[];
+  // 只合并中文之间的空格/制表，不合并换行（\s 会吃掉换行导致多行黏成一行）
+  text=String(text||'').replace(/([\u4e00-\u9fa5])[\t ]+(?=[\u4e00-\u9fa5])/g,'$1');
+  // 按行拆，每行尝试提取金额、日期、类目、事项
+  const lines=text.split(/[\n\r]+/).map(s=>s.trim()).filter(Boolean);
+  lines.forEach(line=>{
+    // 先剔除日期串，避免金额正则抓到日期里的数字
+    const dm=line.match(/(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
+    const date=dm?dm[1]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[3]).padStart(2,'0'):dTodayStr();
+    const clean=dm?line.replace(dm[0],''):line;
+    // 金额优先匹配带单位（元/¥/￥）的数字，其次任意数字
+    const am=clean.match(/(?:¥|￥)?\s*(\d+(?:\.\d+)?)\s*元/) || clean.match(/[¥￥]\s*(\d+(?:\.\d+)?)/) || clean.match(/(\d+(?:\.\d+)?)/);
+    if(!am)return;
+    const amount=Number(am[1]);
+    if(!amount||amount<=0)return;
+    const cat=dDetectCat(line);
+    const isIncome=/工资|薪水|收入|月薪|红包|理财|收益|利息|兼职|外快|到账|收款/.test(line);
+    let note=clean.replace(/(?:¥|￥)?\s*\d+(?:\.\d+)?\s*元?/g,'').replace(/[¥￥]/g,'').replace(/\s+/g,' ').trim().slice(0,40);
+    out.push({type:isIncome?'in':'out',amount,date,cat,catKind:isIncome?'in':'out',note:note||'—',pay:''});
+  });
+  return out;
+}
+function dParseAndConfirm(text){
+  if(text===undefined)text=document.getElementById('dPasteText').value;
+  if(!text||!text.trim()){alert('没有内容，请先粘贴文字或上传截图');return}
+  dRecognized=dParseText(text);
+  if(!dRecognized.length){alert('没识别到金额。请检查内容格式，或改用手动填写。');return}
+  dRenderRecognized();
+  closeModal('dTextModal');closeModal('dCaptureModal');
+  document.getElementById('dRecognizeModal').classList.add('show');
+}
+function dRenderRecognized(){
+  document.getElementById('dRecList').innerHTML=dRecognized.map((r,i)=>`
+    <div class="rec-card"><h4>第 ${i+1} 笔</h4>
+      <div class="twocol">
+        <div class="formrow"><label>类型</label><select onchange="dRecognized[${i}].type=this.value"><option value="out" ${r.type==='out'?'selected':''}>支出</option><option value="in" ${r.type==='in'?'selected':''}>收入</option></select></div>
+        <div class="formrow"><label>金额（元）</label><input type="number" value="${r.amount}" oninput="dRecognized[${i}].amount=Number(this.value)||0"></div>
+      </div>
+      <div class="formrow"><label>日期</label><input value="${r.date}" oninput="dRecognized[${i}].date=this.value"></div>
+      <div class="formrow"><label>类目</label><input value="${esc(r.cat)}" oninput="dRecognized[${i}].cat=this.value"></div>
+      <div class="formrow"><label>事项 / 备注</label><input value="${esc(r.note)}" oninput="dRecognized[${i}].note=this.value"></div>
+    </div>`).join('');
+}
+function dConfirmRecognized(){
+  let n=0;
+  dRecognized.forEach(r=>{
+    if(!r.amount||r.amount<=0)return;
+    const cat=r.cat||(r.type==='in'?'其他收入':'其他');
+    const kind=r.type==='in'?'in':'out';
+    dRecords.push({id:Date.now()+Math.floor(Math.random()*10000)+n,type:r.type,amount:r.amount,cat,catKind:kind,note:r.note||'—',pay:r.pay||'',date:r.date||dTodayStr(),createdAt:Date.now()+n});
+    n++;
+  });
+  dRecognized=[];dSave();closeModal('dRecognizeModal');dRender();
+  alert('已入库 '+n+' 笔。');
+}
+
+// ---------- 日常账长图 ----------
+function dOpenPoster(){
+  const data=dFiltered();
+  const out=data.filter(r=>r.type==='out').reduce((s,r)=>s+Number(r.amount||0),0);
+  const inc=data.filter(r=>r.type==='in').reduce((s,r)=>s+Number(r.amount||0),0);
+  document.getElementById('dPosterBox').innerHTML=`
+    <div class="ph"><h3>日常账 · 收支明细</h3><p>统计范围：${dTime==='all'?'全部':dTime==='month'?dMonthStr():'近30天'}　|　${data.length} 笔</p></div>
+    <div class="pstat"><div><b>${dMoney(out)}</b><br>支出(元)</div><div><b>${dMoney(inc)}</b><br>收入(元)</div><div><b>${dMoney(inc-out)}</b><br>结余(元)</div></div>
+    ${data.slice(0,60).map(r=>`<div class="prow"><span class="pn">${esc(r.date)} · ${esc(r.cat)}</span>　<b style="color:${r.type==='in'?'#12a06a':'#e04545'}">${r.type==='in'?'+':'-'}${dMoney(r.amount)}</b>${r.note?'<br><span style="font-size:11px;color:#7a8394">'+esc(r.note)+'</span>':''}</div>`).join('')}
+    <div class="pf">— 由日常账工具生成 · 只读 —</div>`;
+  document.getElementById('dPosterImgWrap').style.display='none';
+  document.getElementById('dPosterModal').classList.add('show');
+}
+function dMakePosterImage(){
+  const data=dFiltered(),W=750,pad=32,lineH=30;
+  const font='-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+  const out=data.filter(r=>r.type==='out').reduce((s,r)=>s+Number(r.amount||0),0);
+  const inc=data.filter(r=>r.type==='in').reduce((s,r)=>s+Number(r.amount||0),0);
+  const rows=data.slice(0,60);
+  let H=pad*2+16+90+96+rows.length*lineH+40;
+  const c=document.createElement('canvas'),scale=2;
+  c.width=W*scale;c.height=H*scale;
+  const x=c.getContext('2d');x.scale(scale,scale);x.textBaseline='top';
+  const brandBar='#37CCA3',brand2='#0D405B',ink='#1f2430',sub='#7a8394',line='#e8ecf2';
+  const roundRect=(xx,yy,w,h,r,fill,stroke)=>{x.beginPath();x.moveTo(xx+r,yy);x.arcTo(xx+w,yy,xx+w,yy+h,r);x.arcTo(xx+w,yy+h,xx,yy+h,r);x.arcTo(xx,yy+h,xx,yy,r);x.arcTo(xx,yy,xx+w,yy,r);x.closePath();if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=1;x.stroke()}};
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.fillStyle=brandBar;x.fillRect(0,0,W,10);
+  let y=pad+10;
+  x.fillStyle=ink;x.font='bold 40px '+font;x.fillText('日常账 · 收支明细',pad,y);y+=52;
+  x.fillStyle=sub;x.font='22px '+font;x.fillText('统计范围：'+(dTime==='all'?'全部':dTime==='month'?dMonthStr():'近30天')+'　|　'+data.length+' 笔',pad,y);y+=40;
+  x.fillStyle=line;x.fillRect(pad,y,W-pad*2,2);y+=18;
+  const stats=[['支出',dMoney(out),'#e04545'],['收入',dMoney(inc),'#12a06a'],['结余',dMoney(inc-out),brand2]];
+  const bw=(W-pad*2-24)/3;
+  stats.forEach((s,i)=>{
+    const bx=pad+i*(bw+12);
+    roundRect(bx,y,bw,84,14,'rgba(13,64,91,.06)','#d7e3e5');
+    x.fillStyle=s[2];x.font='bold 32px '+font;x.textAlign='center';x.fillText(s[1],bx+bw/2,y+10);
+    x.fillStyle=sub;x.font='20px '+font;x.fillText(s[0],bx+bw/2,y+54);
+  });
+  x.textAlign='left';y+=84+22;
+  rows.forEach(r=>{
+    x.fillStyle=ink;x.font='bold 24px '+font;x.fillText(r.date+'  '+(r.cat||''),pad,y);
+    x.fillStyle=r.type==='in'?'#12a06a':'#e04545';x.font='bold 26px '+font;x.textAlign='right';
+    x.fillText((r.type==='in'?'+':'-')+dMoney(r.amount),W-pad,y);x.textAlign='left';
+    if(r.note){x.fillStyle=sub;x.font='20px '+font;x.fillText(String(r.note).slice(0,30),pad,y+27)}
+    y+=lineH;
+  });
+  x.fillStyle=line;x.fillRect(pad,y,W-pad*2,1);y+=14;
+  x.fillStyle='#aeb7c6';x.font='19px '+font;x.textAlign='center';x.fillText('— 由日常账工具生成 · 只读 —',W/2,y);
+  try{const url=c.toDataURL('image/png');document.getElementById('dPosterImg').src=url;document.getElementById('dPosterImgWrap').style.display='block'}
+  catch(e){alert('图片生成失败：'+e.message)}
+}
+
+// ---------- 日常账备份/导出 ----------
+function dOpenBackup(){
+  const out=dRecords.filter(r=>r.type==='out').length,inc=dRecords.filter(r=>r.type==='in').length;
+  document.getElementById('dBackupInfo').innerHTML='当前共 <b>'+dRecords.length+'</b> 笔记录（支出 '+out+' · 收入 '+inc+'）、<b>'+(dOutCats.length+dInCats.length)+'</b> 个类目。';
+  document.getElementById('dBackupModal').classList.add('show');
+}
+function dBuildTableData(){
+  const cols=['日期','类型','类目','金额(元)','支付方式','备注'];
+  const rows=dRecords.slice().sort((a,b)=>a.date<b.date?1:-1).map(r=>[
+    r.date, r.type==='in'?'收入':'支出', r.cat, dMoney(r.amount), r.pay||'', r.note||''
+  ]);
+  return {cols,rows};
+}
+function dExportXLSX(){
+  try{
+    const {cols,rows}=dBuildTableData();
+    const blob=new Blob([xlsxFileBytes(cols,rows)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
+    const ds=dTodayStr().replace(/-/g,'');
+    a.download='日常账_'+ds+'.xlsx';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(e){alert('Excel 导出失败：'+e.message)}
+}
+function dExportCSV(){
+  const {cols,rows}=dBuildTableData();
+  const q=v=>'"'+String(v==null?'':v).replace(/[\r\n]+/g,' ').replace(/"/g,'""')+'"';
+  const csv='\ufeff'+[cols.map(q).join(',')].concat(rows.map(r=>r.map(q).join(','))).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='日常账_'+dTodayStr().replace(/-/g,'')+'.csv';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function dExportBackup(){
+  const payload={app:'日常账',version:1,exportedAt:new Date().toISOString(),records:dRecords,outCats:dOutCats,inCats:dInCats,catSeqOut:dCatSeqOut,catSeqIn:dCatSeqIn};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='日常账备份_'+dTodayStr().replace(/-/g,'')+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function dImportBackup(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const o=JSON.parse(reader.result);
+      if(!o||!Array.isArray(o.records))throw new Error('文件格式不对');
+      if(!confirm('导入将覆盖当前日常账的 '+dRecords.length+' 笔记录，确定继续？（业务账不受影响）'))return;
+      dRecords=o.records;
+      dOutCats=Array.isArray(o.outCats)&&o.outCats.length?o.outCats:D_DEFAULT_OUT.map(x=>({...x}));
+      dInCats=Array.isArray(o.inCats)&&o.inCats.length?o.inCats:D_DEFAULT_IN.map(x=>({...x}));
+      dCatSeqOut=Number(o.catSeqOut)||9;dCatSeqIn=Number(o.catSeqIn)||6;
+      dSave();dRenderFilters();dRender();closeModal('dBackupModal');
+      alert('恢复成功！共 '+dRecords.length+' 笔记录。');
+    }catch(e){alert('导入失败：'+e.message)}
+    event.target.value='';
+  };
+  reader.readAsText(file);
+}
+
 document.getElementById('kw').oninput=e=>{keyword=e.target.value.trim();render()};
+document.getElementById('dKw').oninput=e=>{dKw=e.target.value.trim();dRender()};
 loadData();
+dLoad();
 renderFilters();renderTimeChips();applyTheme(theme);render();
+dRenderFilters();dRenderTimeChips();dRender();
 updateRemindDot();
 checkReminders();
 setInterval(checkReminders,20000);
