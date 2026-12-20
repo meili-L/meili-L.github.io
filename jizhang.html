@@ -1612,19 +1612,18 @@ function runOCR(){
   const file=document.getElementById('captureFile').files[0];
   if(!file){setOcr('请先选一张截图');return}
   setOcr('正在加载识别引擎…（首次稍慢，请稍候）');
-  preprocessForOCR(file).then(pf=>{
-    return getOcrWorker().then(w=>{
-      setOcr('正在识别文字…');
-      return w.recognize(pf);
+  const doRec=(blob,label)=>getOcrWorker().then(w=>{setOcr(label);return w.recognize(blob)});
+  // 先用预处理图识别；若预处理或其识别在个别手机上抛错，自动用原图重试一次
+  preprocessForOCR(file).then(pf=>doRec(pf,'正在识别文字…'))
+    .catch(()=>{setOcr('增强识别未成功，正用原图重试…');return doRec(file,'正在识别文字（原图）…')})
+    .then(({data})=>{
+      ocrText=data.text||'';
+      if(!ocrText.trim()){setOcr('没识别到文字，请换张更清晰的截图，或改用「粘贴文字」。');return}
+      setOcr('识别完成，正在提取号码和业务…');
+      parseAndConfirm(ocrText);
+    }).catch(e=>{
+      setOcr('识别失败：'+(e&&e.message||e)+'。可改用「粘贴文字」或「手动填写」。');
     });
-  }).then(({data})=>{
-    ocrText=data.text||'';
-    if(!ocrText.trim()){setOcr('没识别到文字，请换张更清晰的截图，或改用「粘贴文字」。');return}
-    setOcr('识别完成，正在提取号码和业务…');
-    parseAndConfirm(ocrText);
-  }).catch(e=>{
-    setOcr('识别失败：'+(e&&e.message||e)+'。可改用「粘贴文字」或「手动填写」。');
-  });
 }
 
 // ---------- 文本解析引擎 ----------
@@ -2389,12 +2388,16 @@ function dRunOCR(){
   const file=document.getElementById('dCaptureFile').files[0];
   if(!file){dSetOcr('请先选一张截图');return}
   dSetOcr('正在加载识别引擎…（首次稍慢）');
-  preprocessForOCR(file).then(pf=>{return getOcrWorker().then(w=>{dSetOcr('正在识别文字…');return w.recognize(pf)})}).then(({data})=>{
-    const txt=data.text||'';
-    if(!txt.trim()){dSetOcr('没识别到文字，请换张更清晰的截图，或改用「粘贴文字」。');return}
-    dSetOcr('识别完成，正在提取金额和事项…');
-    dParseAndConfirm(txt);
-  }).catch(e=>{dSetOcr('识别失败：'+(e&&e.message||e)+'。可改用「粘贴文字」或「手动填写」。')});
+  const doRec=(blob,label)=>getOcrWorker().then(w=>{dSetOcr(label);return w.recognize(blob)});
+  // 先用预处理图识别；若预处理或其识别在个别手机上抛错，自动用原图重试一次
+  preprocessForOCR(file).then(pf=>doRec(pf,'正在识别文字…'))
+    .catch(()=>{dSetOcr('增强识别未成功，正用原图重试…');return doRec(file,'正在识别文字（原图）…')})
+    .then(({data})=>{
+      const txt=data.text||'';
+      if(!txt.trim()){dSetOcr('没识别到文字，请换张更清晰的截图，或改用「粘贴文字」。');return}
+      dSetOcr('识别完成，正在提取金额和事项…');
+      dParseAndConfirm(txt);
+    }).catch(e=>{dSetOcr('识别失败：'+(e&&e.message||e)+'。可改用「粘贴文字」或「手动填写」。')});
 }
 function dDetectCat(seg){
   const rules=[[/餐饮|饭店|餐厅|外卖|咖啡|奶茶|星巴克|food|餐|面|饭|菜/,'餐饮'],
@@ -2443,7 +2446,7 @@ function dParseText(text){
     s=s.replace(/1\d{10}/g,' ').replace(/20\d{2}/g,' ')
        .replace(/\d{1,2}\s*[:;]\s*\d{2}(\s*\d{2})?/g,' ')
        .replace(/(\d),(\d{3})/g,'$1$2');
-    let m=s.match(/([+\-−])\s*(\d{1,5}(?:\.\d{1,2})?)/),sign=0,val=0;
+    let m=s.match(/([+\-])\s*(\d{1,5}(?:\.\d{1,2})?)/),sign=0,val=0;
     if(m){sign=(m[1]==='+')?1:-1;val=Number(m[2]);}
     else{
       // 带「元」或带小数点的数字（1~2 位小数都认）；优先两位小数
@@ -2472,7 +2475,7 @@ function dParseText(text){
     else if(a.sign<0)type='out';
     else if(/红包|收款|收入|退款|到账|工资|收益|转入/.test(line))type='in';
     let note=line.replace(/1\d{10}/g,'').replace(/20\d{2}/g,'')
-      .replace(/[+\-−]?\s*\d[\d,]*\.?\d*\s*元?/g,'')
+      .replace(/[+\-]?\s*\d[\d,]*\.?\d*\s*元?/g,'')
       .replace(/^[^一-龥A-Za-z0-9]+/,'')
       .replace(/\s+/g,' ').trim().slice(0,40)||'—';
     const rec={type,amount:a.amount,date:d||'',cat:dDetectCat(line),catKind:type,note,pay:''};
