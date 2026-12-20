@@ -1567,13 +1567,56 @@ function getOcrWorker(){
   }).then(w=>{_ocrWorker=w;return w});
 }
 function setOcr(txt){const el=document.getElementById('ocrStatus');if(el){el.textContent=txt;el.classList.add('show')}}
+// OCR 预处理：灰度 + Otsu 二值化 + 2x 放大。实测对手机翻拍账单显著提升（金额/日期不再糊）。
+// 失败时回退原图，绝不让预处理阻断识别。
+function preprocessForOCR(file){
+  return new Promise(resolve=>{
+    try{
+      const fr=new FileReader();
+      fr.onerror=()=>resolve(file);
+      fr.onload=()=>{
+        const img=new Image();
+        img.onerror=()=>resolve(file);
+        img.onload=()=>{
+          try{
+            const scale=2,w=Math.round(img.width*scale),h=Math.round(img.height*scale);
+            const c=document.createElement('canvas');c.width=w;c.height=h;
+            const x=c.getContext('2d',{willReadFrequently:true});
+            x.imageSmoothingQuality='high';x.drawImage(img,0,0,w,h);
+            const d=x.getImageData(0,0,w,h),px=d.data,N=w*h;
+            const g=new Uint8Array(N),hist=new Uint32Array(256);
+            for(let i=0,j=0;i<px.length;i+=4,j++){
+              // 取 RGB 最小值：能让浅色背景下的深色文字更突出，并压掉部分反光
+              const v=Math.min(px[i],px[i+1],px[i+2]);g[j]=v;hist[v]++;
+            }
+            // Otsu 求全局阈值
+            let sum=0;for(let t=0;t<256;t++)sum+=t*hist[t];
+            let sb=0,wb=0,max=0,thr=127;
+            for(let t=0;t<256;t++){
+              wb+=hist[t];if(!wb)continue;const wf=N-wb;if(!wf)break;
+              sb+=t*hist[t];const mb=sb/wb,mf=(sum-sb)/wf,bt=wb*wf*(mb-mf)*(mb-mf);
+              if(bt>max){max=bt;thr=t;}
+            }
+            for(let i=0,j=0;i<px.length;i+=4,j++){const v=g[j]<thr?0:255;px[i]=px[i+1]=px[i+2]=v;}
+            x.putImageData(d,0,0);
+            c.toBlob(b=>resolve(b||file),'image/png');
+          }catch(e){resolve(file)}
+        };
+        img.src=fr.result;
+      };
+      fr.readAsDataURL(file);
+    }catch(e){resolve(file)}
+  });
+}
 function runOCR(){
   const file=document.getElementById('captureFile').files[0];
   if(!file){setOcr('请先选一张截图');return}
   setOcr('正在加载识别引擎…（首次稍慢，请稍候）');
-  getOcrWorker().then(w=>{
-    setOcr('正在识别文字…');
-    return w.recognize(file);
+  preprocessForOCR(file).then(pf=>{
+    return getOcrWorker().then(w=>{
+      setOcr('正在识别文字…');
+      return w.recognize(pf);
+    });
   }).then(({data})=>{
     ocrText=data.text||'';
     if(!ocrText.trim()){setOcr('没识别到文字，请换张更清晰的截图，或改用「粘贴文字」。');return}
@@ -2346,7 +2389,7 @@ function dRunOCR(){
   const file=document.getElementById('dCaptureFile').files[0];
   if(!file){dSetOcr('请先选一张截图');return}
   dSetOcr('正在加载识别引擎…（首次稍慢）');
-  getOcrWorker().then(w=>{dSetOcr('正在识别文字…');return w.recognize(file)}).then(({data})=>{
+  preprocessForOCR(file).then(pf=>{return getOcrWorker().then(w=>{dSetOcr('正在识别文字…');return w.recognize(pf)})}).then(({data})=>{
     const txt=data.text||'';
     if(!txt.trim()){dSetOcr('没识别到文字，请换张更清晰的截图，或改用「粘贴文字」。');return}
     dSetOcr('识别完成，正在提取金额和事项…');
@@ -2369,25 +2412,73 @@ function dDetectCat(seg){
 }
 function dParseText(text){
   const out=[];
-  // 只合并中文之间的空格/制表，不合并换行（\s 会吃掉换行导致多行黏成一行）
+  // 合并中文之间的空格/制表（不动数字与标点，避免破坏金额、日期）
   text=String(text||'').replace(/([\u4e00-\u9fa5])[\t ]+(?=[\u4e00-\u9fa5])/g,'$1');
-  // 按行拆，每行尝试提取金额、日期、类目、事项
   const lines=text.split(/[\n\r]+/).map(s=>s.trim()).filter(Boolean);
+  const today=new Date(),pad=n=>String(n).padStart(2,'0'),ymd=(y,m,d)=>y+'-'+pad(m)+'-'+pad(d);
+
+  // 从一行提取日期：年月日 / 月日 / 今天昨天前天
+  function dateOf(line){
+    // OCR 常把 1 读成 i/l、0 读成 O/o；仅当字母紧跟数字时归一，避免误伤英文
+    let s=String(line||'').replace(/[ilI](?=\d)/g,'1').replace(/[Oo](?=\d)/g,'0');
+    let m=s.match(/(20\d{2})[-/.年 ]\s*(\d{1,2})[-/.月 ]\s*(\d{1,2})/);
+    if(m)return ymd(+m[1],+m[2],+m[3]);
+    if(/前天|昨天|今天/.test(s)){
+      const b=new Date(today);
+      if(/昨天/.test(s))b.setDate(b.getDate()-1);
+      else if(/前天/.test(s))b.setDate(b.getDate()-2);
+      return ymd(b.getFullYear(),b.getMonth()+1,b.getDate());
+    }
+    m=s.match(/(?:^|[^\d])(\d{1,2})\s*[-/月]\s*(\d{1,2})\s*日?/);
+    if(m){const mo=+m[1],da=+m[2];if(mo>=1&&mo<=12&&da>=1&&da<=31)return ymd(today.getFullYear(),mo,da);}
+    return '';
+  }
+  // 顶部汇总行「支出×× 收入××」不算交易
+  function isSummary(l){return /支出/.test(l)&&/收入/.test(l)&&!/转账|红包|付款|收款|消费|还款|缴费|诊所|店/.test(l)}
+  // 支付宝夹在中间的类目行
+  function isCatLine(l){return /^(医疗健康|充值缴费|商业服务|服饰装扮|餐饮美食|交通出行|购物|娱乐|居家|人情|工资|理财|其他)$/.test(l.replace(/\s/g,''))}
+  // 提取金额：挖掉手机号/年份/时间，带符号优先，兼容千分位与「12 00」断点的点
+  function amountOf(line){
+    let s=String(line||'');
+    s=s.replace(/1\d{10}/g,' ').replace(/20\d{2}/g,' ')
+       .replace(/\d{1,2}\s*[:;]\s*\d{2}(\s*\d{2})?/g,' ')
+       .replace(/(\d),(\d{3})/g,'$1$2');
+    let m=s.match(/([+\-−])\s*(\d{1,5}(?:\.\d{1,2})?)/),sign=0,val=0;
+    if(m){sign=(m[1]==='+')?1:-1;val=Number(m[2]);}
+    else{
+      // 带「元」或带小数点的数字（1~2 位小数都认）；优先两位小数
+      m=s.match(/(?:^|[^\d])(\d{1,5}\.\d{2})(?!\d)/)
+        || s.match(/(?:^|[^\d])(\d{1,5}\.\d{1,2})\s*元?/)
+        || s.match(/(?:^|[^\d])(\d{1,5})\s*元/);
+      if(m)val=Number(m[1]);
+      else{const t=s.match(/(\d{1,4})\s+(\d{2})(?!\d)/);if(t)val=Number(t[1]+'.'+t[2]);}
+    }
+    if(!val||val<=0||val>1000000)return null;
+    return {amount:val,sign};
+  }
+
+  let last=null;
   lines.forEach(line=>{
-    // 先剔除日期串，避免金额正则抓到日期里的数字
-    const dm=line.match(/(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
-    const date=dm?dm[1]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[3]).padStart(2,'0'):dTodayStr();
-    const clean=dm?line.replace(dm[0],''):line;
-    // 金额优先匹配带单位（元/¥/￥）的数字，其次任意数字
-    const am=clean.match(/(?:¥|￥)?\s*(\d+(?:\.\d+)?)\s*元/) || clean.match(/[¥￥]\s*(\d+(?:\.\d+)?)/) || clean.match(/(\d+(?:\.\d+)?)/);
-    if(!am)return;
-    const amount=Number(am[1]);
-    if(!amount||amount<=0)return;
-    const cat=dDetectCat(line);
-    const isIncome=/工资|薪水|收入|月薪|红包|理财|收益|利息|兼职|外快|到账|收款/.test(line);
-    let note=clean.replace(/(?:¥|￥)?\s*\d+(?:\.\d+)?\s*元?/g,'').replace(/[¥￥]/g,'').replace(/\s+/g,' ').trim().slice(0,40);
-    out.push({type:isIncome?'in':'out',amount,date,cat,catKind:isIncome?'in':'out',note:note||'—',pay:''});
+    if(isSummary(line))return;
+    const hasBiz=/转账|红包|付款|收款|消费|还款|缴费|诊所|店|超市|购物|工资|退款|到账|收入|支出/.test(line);
+    const d=dateOf(line);
+    // 日期行：补给它前面最近的一笔交易
+    if(d&&!hasBiz){if(last&&!last.date)last.date=d;return}
+    if(isCatLine(line)){if(last&&!last.cat)last.cat=dDetectCat(line)||line.replace(/\s/g,'');return}
+    const a=amountOf(line);
+    if(!a)return;
+    let type='out';
+    if(a.sign>0)type='in';
+    else if(a.sign<0)type='out';
+    else if(/红包|收款|收入|退款|到账|工资|收益|转入/.test(line))type='in';
+    let note=line.replace(/1\d{10}/g,'').replace(/20\d{2}/g,'')
+      .replace(/[+\-−]?\s*\d[\d,]*\.?\d*\s*元?/g,'')
+      .replace(/^[^一-龥A-Za-z0-9]+/,'')
+      .replace(/\s+/g,' ').trim().slice(0,40)||'—';
+    const rec={type,amount:a.amount,date:d||'',cat:dDetectCat(line),catKind:type,note,pay:''};
+    out.push(rec);last=rec;
   });
+  out.forEach(r=>{if(!r.date)r.date=dTodayStr()});
   return out;
 }
 function dParseAndConfirm(text){
