@@ -25,7 +25,7 @@
   .phone{width:100%;min-height:100vh;background:var(--bg);position:relative}
   .scroll{min-height:100vh;scrollbar-width:none}
   .scroll::-webkit-scrollbar{display:none}
-  .app-head{background:var(--brand2);color:#fff;padding:16px 20px 40px;position:relative;transition:background .3s}
+  .app-head{background:var(--brand2);color:var(--brand2-ink,#fff);padding:16px 20px 40px;position:relative;transition:background .3s}
   .app-head h1{font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
   .app-head .badge{font-size:10px;font-weight:600;background:rgba(255,255,255,.22);padding:3px 8px;border-radius:20px}
   .backbtn{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.2);
@@ -60,7 +60,7 @@
   .alarm-card .atitle{font-size:14px;font-weight:700;color:var(--brand2);margin-bottom:6px;line-height:1.5}
   .alarm-card .aphone{font-size:12px;color:var(--sub);margin-bottom:18px}
   .alarm-card button{width:100%;border:0;border-radius:11px;padding:12px;font-size:14px;font-weight:700;cursor:pointer}
-  .alarm-card .ok{background:var(--brand);color:#fff}
+  .alarm-card .ok{background:var(--brand);color:var(--accent-ink,#fff)}
   .alarm-card .later{margin-top:9px;background:var(--bg);color:var(--sub)}
   /* 系统通知授权卡片 */
   .notif-bar{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:11px;padding:10px 11px;margin:2px 0 12px;background:#fcfdff}
@@ -68,11 +68,11 @@
   .notif-bar .nb-tx{flex:1;min-width:0}
   .notif-bar .nb-tx b{font-size:12px;color:var(--ink);display:block;margin-bottom:2px}
   .notif-bar .nb-tx small{font-size:10px;color:var(--sub);line-height:1.5;display:block}
-  .notif-bar button{flex:0 0 auto;border:0;border-radius:8px;padding:8px 11px;font-size:11px;font-weight:700;cursor:pointer;background:var(--brand);color:#fff}
+  .notif-bar button{flex:0 0 auto;border:0;border-radius:8px;padding:8px 11px;font-size:11px;font-weight:700;cursor:pointer;background:var(--brand);color:var(--accent-ink,#fff)}
   .notif-bar button.off{background:var(--bg);color:var(--sub)}
 .btn-row{display:flex;gap:10px;margin-top:14px}
 .btn-row button{flex:1;padding:12px;border:0;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer}
-.btn-primary{background:var(--brand);color:#fff}
+.btn-primary{background:var(--brand);color:var(--accent-ink,#fff)}
 .btn-ghost{background:var(--brand-l);color:var(--brand2)}
 .poster-img{width:100%;border-radius:12px;display:block}
 .backup-info{font-size:13px;color:var(--sub);line-height:1.7;margin:4px 0 12px}
@@ -98,7 +98,7 @@
   .filters::-webkit-scrollbar{display:none}
   .chip{flex:0 0 auto;font-size:12px;padding:7px 13px;border-radius:20px;background:#fff;color:var(--sub);
         border:1px solid var(--line);font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap}
-  .chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .chip.on{background:var(--brand);color:var(--accent-ink,#fff);border-color:var(--brand)}
   .chip.hot{background:var(--red-l);color:var(--red);border-color:#f7cccc}
   .chip.hot.on{background:var(--red);color:#fff;border-color:var(--red)}
   .chip.manage{background:var(--brand-l);color:var(--brand2);border-color:transparent;font-weight:700}
@@ -169,13 +169,13 @@
   .cats-empty{font-size:10px;color:#bcc3cf}
 
   .fab{position:fixed;right:20px;bottom:22px;width:58px;height:58px;border-radius:50%;
-       background:var(--brand);color:#fff;border:0;font-size:30px;font-weight:300;
+       background:var(--active-accent,var(--brand));color:var(--active-accent-ink,#fff);border:0;font-size:30px;font-weight:300;
        box-shadow:0 10px 24px rgba(20,80,90,.3);cursor:pointer;z-index:5;line-height:1}
   .undo{position:fixed;left:16px;right:16px;bottom:92px;background:#1f2430;color:#fff;
         border-radius:12px;padding:10px 14px;display:none;align-items:center;justify-content:space-between;
         font-size:12px;z-index:9;box-shadow:0 8px 24px rgba(0,0,0,.25)}
   .undo.show{display:flex}
-  .undo button{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:5px 14px;font-size:12px;font-weight:700;cursor:pointer}
+  .undo button{background:var(--brand);color:var(--accent-ink,#fff);border:0;border-radius:8px;padding:5px 14px;font-size:12px;font-weight:700;cursor:pointer}
 
   .modal{position:fixed;inset:0;background:rgba(20,26,40,.45);z-index:20;display:none;align-items:flex-end}
   .modal.show{display:flex}
@@ -191,7 +191,7 @@
   .tagpick{display:flex;flex-wrap:wrap;gap:6px}
   .tagpick .tg-theme{cursor:pointer;opacity:.45;font-size:11px;padding:5px 9px}
   .tagpick .tg-theme.sel{opacity:1;outline:2px solid var(--tag-ink)}
-  .confirm{width:100%;margin-top:6px;background:var(--brand);color:#fff;border:0;border-radius:11px;padding:12px;font-size:14px;font-weight:700;cursor:pointer}
+  .confirm{width:100%;margin-top:6px;background:var(--brand);color:var(--accent-ink,#fff);border:0;border-radius:11px;padding:12px;font-size:14px;font-weight:700;cursor:pointer}
   .dangerbtn{width:100%;margin-top:9px;background:#fff;color:var(--red);border:1px solid #f3c9c9;border-radius:11px;padding:11px;font-size:13px;font-weight:700;cursor:pointer}
   .theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .theme-card{border:2px solid var(--line);border-radius:13px;padding:10px;cursor:pointer;transition:.15s}
@@ -212,7 +212,7 @@
   .cat-row .color-btn i{width:11px;height:11px;border-radius:50%;display:inline-block}
   .cat-add{display:flex;gap:8px;margin-top:12px}
   .cat-add input{flex:1;border:1px solid var(--line);border-radius:9px;padding:9px;font-size:13px;outline:0}
-  .cat-add button{border:0;background:var(--brand);color:#fff;font-weight:700;font-size:13px;padding:0 16px;border-radius:9px;cursor:pointer}
+  .cat-add button{border:0;background:var(--brand);color:var(--accent-ink,#fff);font-weight:700;font-size:13px;padding:0 16px;border-radius:9px;cursor:pointer}
   .poster{background:#fff;border-radius:14px;padding:18px;font-size:12px;color:#33404f}
   .poster .ph{text-align:center;border-bottom:2px solid var(--brand);padding-bottom:12px;margin-bottom:12px}
   .poster .ph h3{font-size:17px;color:var(--ink)}
@@ -249,13 +249,29 @@
   .rec-card h4{font-size:12px;color:var(--brand2);margin-bottom:8px}
 
   /* ===== 业务账 / 日常账 模式切换 ===== */
-  .mode-tabs{display:flex;gap:0;background:var(--brand2);padding:0 20px;position:sticky;top:0;z-index:30}
-  .mode-tab{flex:0 0 auto;border:0;background:transparent;color:rgba(255,255,255,.6);
+  .mode-tabs{display:flex;gap:0;background:var(--active-main,var(--brand2));padding:0 20px;position:sticky;top:0;z-index:30;transition:background .3s}
+  .mode-tab{flex:0 0 auto;border:0;background:transparent;color:var(--active-ink-dim,rgba(255,255,255,.6));
             font-size:14px;font-weight:700;padding:11px 18px 10px;cursor:pointer;position:relative;letter-spacing:.02em}
-  .mode-tab.on{color:#fff}
-  .mode-tab.on::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--brand)}
-  /* 让切到日常账时 app-head 顶部更紧凑 */
-  #viewDaily .app-head{padding-top:10px}
+  .mode-tab.on{color:var(--active-ink,#fff)}
+  .mode-tab.on::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--active-accent,var(--brand))}
+  /* 日常版：顶部可换色，文字色随底色明暗自动切换（--d-head-ink 由 JS 按对比度算） */
+  #viewDaily .app-head{padding-top:10px;background:var(--d-head-bg,var(--brand2-daily));color:var(--d-head-ink,#fff)}
+  #viewDaily .app-head .backbtn,#viewDaily .app-head .headbtn{background:var(--d-head-glass,rgba(255,255,255,.2));border-color:var(--d-head-glassline,rgba(255,255,255,.3));color:var(--d-head-ink,#fff)}
+  #viewDaily .app-head .backbtn:hover{background:var(--d-head-glass2,rgba(255,255,255,.32))}
+  #viewDaily .app-head .stat{background:var(--d-head-glass,rgba(255,255,255,.15));border-color:var(--d-head-glassline,rgba(255,255,255,.22))}
+  /* 日常版内容区强调色跟随当前版本，和顶部/Tab/fab 成套 */
+  #viewDaily .chip.on{background:var(--active-accent,var(--brand));border-color:var(--active-accent,var(--brand));color:var(--active-accent-ink,#fff)}
+  #viewDaily .undo button{background:var(--active-accent,var(--brand));color:var(--active-accent-ink,#fff)}
+  /* 换色面板 */
+  .dhead-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .dhead-gt{grid-column:1/-1;font-size:12px;font-weight:800;color:var(--ink);margin:10px 0 0;padding:0 2px;display:flex;align-items:center;gap:7px}
+  .dhead-gt:first-child{margin-top:0}
+  .dhead-gt::before{content:"";width:3px;height:13px;border-radius:2px;background:var(--brand)}
+  .dhead-opt{border:2px solid var(--line);border-radius:13px;overflow:hidden;cursor:pointer;transition:.15s;background:#fff}
+  .dhead-opt.on{border-color:var(--brand);box-shadow:0 0 0 3px var(--tag-bg)}
+  .dhead-swatch{height:56px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
+  .dhead-opt .nm{font-size:12px;font-weight:700;padding:8px 10px 2px;color:var(--ink)}
+  .dhead-opt .ds{font-size:10px;color:var(--sub);padding:0 10px 9px}
 
   /* ===== 日常账 ===== */
   .d-search{margin-top:12px;display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px}
@@ -300,8 +316,8 @@
 <div class="phone">
   <!-- 业务账 / 日常账 模式切换 -->
   <div class="mode-tabs" id="modeTabs">
-    <button class="mode-tab on" data-mode="biz" onclick="switchMode('biz')">业务账</button>
-    <button class="mode-tab" data-mode="daily" onclick="switchMode('daily')">日常账</button>
+    <button class="mode-tab on" data-mode="biz" onclick="switchMode('biz')">通信版</button>
+    <button class="mode-tab" data-mode="daily" onclick="switchMode('daily')">日常版</button>
   </div>
   <div id="viewBiz">
   <div class="scroll">
@@ -560,8 +576,10 @@
   <div id="viewDaily" style="display:none">
     <div class="scroll">
       <div class="app-head">
-        <h1><a class="backbtn" href="index.html" title="返回作品集" aria-label="返回作品集">←</a>日常账
+        <h1><a class="backbtn" href="index.html" title="返回作品集" aria-label="返回作品集">←</a>日常版
+          <button class="headbtn act remind" id="dRemindBtn" onclick="openReminders()" title="提醒">⏰<span class="dot"></span></button>
           <button class="headbtn act" onclick="dOpenPoster()" title="生成图片">📷</button>
+          <button class="headbtn act" onclick="dOpenHeadColor()" title="换顶部色">🎨</button>
           <button class="headbtn act" onclick="dOpenBackup()" title="备份/恢复">💾</button>
           <button class="headbtn act" onclick="dOpenCat()" title="管理类目">🏷️</button>
         </h1>
@@ -677,7 +695,7 @@
       <button class="close" onclick="closeModal('dBackupModal')">&times;</button>
       <h2>数据备份 / 恢复</h2>
       <div class="backup-info" id="dBackupInfo"></div>
-      <div class="desc">数据只存在这台设备的浏览器里，和业务账分开保存。建议定期导出备份文件。</div>
+      <div class="desc">数据只存在这台设备的浏览器里，和通信版分开保存。建议定期导出备份文件。</div>
       <div class="btn-row">
         <button class="btn-primary" onclick="dExportXLSX()">📊 导出表格(Excel)</button>
         <button class="btn-ghost" onclick="dExportCSV()">📄 导出CSV</button>
@@ -687,7 +705,15 @@
         <button class="btn-ghost" onclick="document.getElementById('dImportFile').click()">⬆️ 导入恢复</button>
       </div>
       <input type="file" id="dImportFile" class="file-input" accept="application/json,.json" onchange="dImportBackup(event)">
-      <div class="hint">「导出备份」是给程序恢复用的文件。导入会覆盖当前日常账数据，不影响业务账，请谨慎。</div>
+      <div class="hint">「导出备份」是给程序恢复用的文件。导入会覆盖当前日常版数据，不影响通信版，请谨慎。</div>
+    </div></div>
+
+    <!-- 日常版换顶部色 -->
+    <div class="modal" id="dHeadModal"><div class="panel">
+      <button class="close" onclick="closeModal('dHeadModal')">&times;</button>
+      <h2>🎨 换顶部色</h2>
+      <div class="desc">记账本来沉重，挑个亮色换换心情。只影响日常版顶部，通信版不变；文字会自动变成看得清的颜色。</div>
+      <div class="dhead-grid" id="dHeadGrid"></div>
     </div></div>
   </div><!-- /viewDaily -->
 </div>
@@ -699,12 +725,34 @@
   var mf={name:'轻账本',short_name:'轻账本',start_url:'.',display:'standalone',background_color:'#f4f6fb',theme_color:'#37CCA3',icons:[{src:icon,sizes:'any',type:'image/svg+xml',purpose:'any maskable'}]};
   try{ var link=document.createElement('link');link.rel='manifest';link.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));document.head.appendChild(link); }catch(e){}
 })();
-const THEMES=[
-  {key:'mint',name:'极光绿 + 夜海蓝',ds:'清爽耐看 · 默认',brand:'#37CCA3',brand2:'#0D405B',light:'#D7E3E5',bg:'#f4f6fb'},
-  {key:'rose',name:'极地玫瑰 + 蓝黑海',ds:'文艺有质感',brand:'#C36F8B',brand2:'#111E30',light:'#9AA4B0',bg:'#faf5f7'},
-  {key:'candy',name:'紫 + 青 + 玫粉',ds:'抢眼活泼',brand:'#1DC9CB',brand2:'#7C5BAC',light:'#E6F8F8',bg:'#f5fafc'},
-  {key:'pear',name:'梨色 + 靛青 + 象牙',ds:'清新柔和',brand:'#CAD83B',brand2:'#A88AEE',light:'#FFFEEC',bg:'#fafbf4'}
+// 统一色板：通信版与日常版共用同一个颜色库，各记各的选择。
+// bg=主色(顶栏/Tab栏)  accent=强调色(按钮/下划线/fab)  ink=主色上文字色
+const UNI_COLORS=[
+  // 主题搭配（4 套，两版共用）
+  {key:'mint',  name:'极光绿 + 夜海蓝', ds:'清爽耐看 · 默认', g:'theme', bg:'#0D405B', accent:'#37CCA3', ink:'#FFFFFF', light:'#D7E3E5', page:'#f4f6fb'},
+  {key:'rose',  name:'极地玫瑰 + 蓝黑海',ds:'文艺有质感',     g:'theme', bg:'#111E30', accent:'#C36F8B', ink:'#FFFFFF', light:'#9AA4B0', page:'#faf5f7'},
+  {key:'candy', name:'紫 + 青 + 玫粉',   ds:'抢眼活泼',         g:'theme', bg:'#7C5BAC', accent:'#1DC9CB', ink:'#FFFFFF', light:'#E6F8F8', page:'#f5fafc'},
+  {key:'pear',  name:'梨色 + 靛青 + 象牙',ds:'清新柔和',        g:'theme', bg:'#A88AEE', accent:'#CAD83B', ink:'#1a1a2b', light:'#FFFEEC', page:'#fafbf4'},
+  // 浅亮色 5 组（4 色取 3）
+  {key:'roseMint',  name:'玫瑰青薄荷',ds:'温柔 · 清新',g:'light',bg:'#c88787',accent:'#a0e8da',ink:'#1a1a2b',light:'#d0f9f1',page:'#EFFDFA'},
+  {key:'vioPink',   name:'紫粉',      ds:'柔雅 · 梦幻',g:'light',bg:'#cda9ff',accent:'#fec9ed',ink:'#1a1a2b',light:'#e8d7ff',page:'#F7F1FF'},
+  {key:'greenCream',name:'绿黄蓝绿',  ds:'嫩绿 · 轻盈',g:'light',bg:'#cafcc3',accent:'#feffbc',ink:'#1a1a2b',light:'#d9f3f0',page:'#F2FBFA'},
+  {key:'cyanLotus', name:'青藕绿',    ds:'青瓷 · 柔和',g:'light',bg:'#c4f3f0',accent:'#f1bfbc',ink:'#1a1a2b',light:'#dcf7d8',page:'#F3FCF1'},
+  {key:'blueGray',  name:'蓝灰粉',    ds:'雾蓝 · 知性',g:'light',bg:'#7fadc6',accent:'#f0ceda',ink:'#1a1a2b',light:'#c7dee7',page:'#EBF3F7'},
+  // 深色 10 组（深色 5 + 传统色 5）
+  {key:'wineBlue',  name:'玫红蓝',    ds:'沉静 · 撞击',g:'deep',bg:'#972E40',accent:'#004978',ink:'#FFFFFF',light:'#B9D6D6',page:'#E6F1F1'},
+  {key:'blueLime',  name:'蓝绿奶油',  ds:'清爽 · 活力',g:'deep',bg:'#2886D4',accent:'#EEDC9B',ink:'#1a1a2b',light:'#7BB732',page:'#D1E6B7'},
+  {key:'byzantine', name:'拜占庭紫金',ds:'古典 · 华丽',g:'deep',bg:'#4F3A70',accent:'#C49C4D',ink:'#FFFFFF',light:'#DAD2C8',page:'#F2EFEC'},
+  {key:'royalBlue', name:'高级感蓝',  ds:'冷艳 · 高级',g:'deep',bg:'#024eb8',accent:'#33c9fc',ink:'#FFFFFF',light:'#98e7fc',page:'#DBF7FE'},
+  {key:'yellowTeal',name:'黄青',      ds:'明亮 · 沉稳',g:'deep',bg:'#F7D443',accent:'#71BCC9',ink:'#1a1a2b',light:'#F1F0EF',page:'#FAFAF9'},
+  {key:'hanPurple', name:'汉紫漆器黑',ds:'神秘 · 东方',g:'deep',bg:'#6E65A0',accent:'#1F232B',ink:'#FFFFFF',light:'#91A39E',page:'#D8DFDD'},
+  {key:'tsarPurple',name:'沙皇紫晶',  ds:'冷贵 · 浓郁',g:'deep',bg:'#6B4F84',accent:'#C9CED6',ink:'#FFFFFF',light:'#7F3F4E',page:'#D2BCC1'},
+  {key:'versailles',name:'凡尔赛丁香',ds:'柔雅 · 华饰',g:'deep',bg:'#B79CC1',accent:'#C7A159',ink:'#1a1a2b',light:'#E7DDD1',page:'#F7F3EF'},
+  {key:'kyotoPurple',name:'京紫屏风金',ds:'端庄 · 古意',g:'deep',bg:'#7B4A7E',accent:'#D1B27A',ink:'#FFFFFF',light:'#5B6750',page:'#C6CAC2'},
+  {key:'heianPurple',name:'平安藤紫', ds:'雅致 · 沉静',g:'deep',bg:'#8A76AB',accent:'#E8E0D6',ink:'#1a1a2b',light:'#4C5775',page:'#C0C4CF'}
 ];
+const UNI_GROUPS=[{k:'theme',t:'主题搭配 · 整套协调'},{k:'light',t:'浅亮色 · 温柔清新'},{k:'deep',t:'深色 · 沉稳典雅'}];
+function uniColor(key){return UNI_COLORS.find(x=>x.key===key)||UNI_COLORS[0]}
 const EXCLUSIVE=[['拉新送卡','开号'],['普通宽带','FTTR']];
 
 let categories=[
@@ -767,28 +815,63 @@ function dateInRange(d){
   if(timeRange==='custom'){if(customFrom&&d<customFrom)return false;if(customTo&&d>customTo)return false;return true}
   return true;
 }
-let theme=localStorage.getItem('biz_theme')||'mint';
+let _savedTheme=localStorage.getItem('biz_theme');
+let theme=UNI_COLORS.some(x=>x.key===_savedTheme)?_savedTheme:'mint';
 
 function hexAlpha(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}
+// 强调色上的文字色：按 WCAG 对比度取白字或深字，保证浅色强调色按钮不发糊
+function accentInk(hex){
+  const h=hex.replace('#',''), rgb=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);
+  const f=c=>c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4);
+  const L=.2126*f(rgb[0])+.7152*f(rgb[1])+.0722*f(rgb[2]);
+  const cw=1.05/(L+0.05), cb=(L+0.05)/0.0666;
+  return cb>cw?'#1a1a2b':'#FFFFFF';
+}
+// 把颜色向白色提亮 ratio（0~1），用于生成日常版的浅一档主题色
+function lighten(hex,ratio){
+  const n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  const m=v=>Math.round(v+(255-v)*ratio);
+  return '#'+[m(r),m(g),m(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
 
 // ---------- 主题色（纯色，无渐变） ----------
+// 通信版选色：从统一色板取，只设通信版自己的变量，各版本互不覆盖
 function applyTheme(key){
-  const t=THEMES.find(x=>x.key===key)||THEMES[0];
+  const t=uniColor(key);
   theme=t.key;localStorage.setItem('biz_theme',theme);
   const r=document.documentElement.style;
-  r.setProperty('--brand',t.brand);r.setProperty('--brand2',t.brand2);
-  r.setProperty('--brand-l',t.light);r.setProperty('--bg',t.bg);
-  r.setProperty('--tag-bg',hexAlpha(t.brand,.15));r.setProperty('--tag-ink',t.brand2);
+  r.setProperty('--brand',t.accent);r.setProperty('--brand2',t.bg);
+  r.setProperty('--brand2-ink',t.ink);
+  r.setProperty('--brand-l',t.light);r.setProperty('--bg',t.page);
+  r.setProperty('--tag-bg',hexAlpha(t.accent,.15));r.setProperty('--tag-ink',t.bg);
+  r.setProperty('--accent-ink',accentInk(t.accent));
+  r.setProperty('--d-accent',t.accent);
+  applyActiveMode();
   renderThemeGrid();
+}
+// 活动色：Tab栏/下划线/fab 跟随"当前所在版本"的色板，切版本即联动
+function applyActiveMode(){
+  const c=dMode==='daily'?uniColor(dHeadKey):uniColor(theme);
+  const r=document.documentElement.style;
+  r.setProperty('--active-main',c.bg);
+  r.setProperty('--active-accent',c.accent);
+  r.setProperty('--active-accent-ink',accentInk(c.accent));
+  r.setProperty('--active-ink',c.ink);
+  r.setProperty('--active-ink-dim',c.ink==='#FFFFFF'?'rgba(255,255,255,.62)':'rgba(20,25,40,.55)');
 }
 function openTheme(){renderThemeGrid();document.getElementById('themeModal').classList.add('show')}
 function renderThemeGrid(){
-  document.getElementById('themeGrid').innerHTML=THEMES.map(t=>`
-    <div class="theme-card ${t.key===theme?'on':''}" onclick="applyTheme('${t.key}')">
-      <div class="theme-swatch"><i style="background:${t.brand2}"></i><i style="background:${t.brand}"></i><i style="background:${t.light}"></i></div>
-      <b>${t.name}</b><div class="ds">${t.ds}</div>
-    </div>`).join('');
+  let html='';
+  UNI_GROUPS.forEach(g=>{
+    html+=`<div class="dhead-gt">${g.t}</div>`;
+    html+=UNI_COLORS.filter(c=>c.g===g.k).map(c=>`
+      <div class="theme-card ${c.key===theme?'on':''}" onclick="applyTheme('${c.key}')">
+        <div class="theme-swatch"><i style="background:${c.bg}"></i><i style="background:${c.accent}"></i><i style="background:${c.light}"></i></div>
+        <b>${c.name}</b><div class="ds">${c.ds}</div>
+      </div>`).join('');
+  });
+  document.getElementById('themeGrid').innerHTML=html;
 }
 
 // ---------- 类目 ----------
@@ -1240,16 +1323,27 @@ function sendNotif(r){
 }
 
 let alarmCur=null; // 当前弹出的提醒
+// 提醒弹窗平时挂在通信版视图；切到日常版时临时移到当前可见视图，保证闹钟/表单可见
+function hostModal(id){
+  const box=document.getElementById(id);if(!box)return;
+  const host=dMode==='daily'?document.getElementById('viewDaily'):document.getElementById('viewBiz');
+  if(host&&box.parentNode!==host)host.appendChild(box);
+}
+// 当前提醒归属：通信版 biz / 日常版 daily
+function curScope(){return dMode==='daily'?'daily':'biz'}
 function fmtRemTime(iso){
   const d=new Date(iso);if(isNaN(d))return iso;
   const p=n=>String(n).padStart(2,'0');
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
 }
-function openReminders(){renderRemList();updateNotifUI();document.getElementById('remindModal').classList.add('show')}
+function openReminders(){hostModal('remindModal');renderRemList();updateNotifUI();document.getElementById('remindModal').classList.add('show')}
 function renderRemList(){
+  hostModal('remindModal');
   const box=document.getElementById('remList');
-  if(!reminders.length){box.innerHTML='<div class="empty" style="padding:22px 0">还没有提醒。点下面「新增提醒」加一个。</div>';updateRemindDot();return}
-  const sorted=reminders.slice().sort((a,b)=>{
+  const scope=curScope();
+  const mine=reminders.filter(r=>(r.scope||'biz')===scope);
+  if(!mine.length){box.innerHTML='<div class="empty" style="padding:22px 0">还没有提醒。点下面「新增提醒」加一个。</div>';updateRemindDot();return}
+  const sorted=mine.slice().sort((a,b)=>{
     if(a.done!==b.done)return a.done?1:-1;
     return new Date(a.at)-new Date(b.at);
   });
@@ -1270,18 +1364,27 @@ function renderRemList(){
   updateRemindDot();
 }
 function updateRemindDot(){
-  const btn=document.getElementById('remindBtn');if(!btn)return;
-  const pending=reminders.filter(r=>!r.done).length;
-  btn.classList.toggle('has',pending>0);
+  const scope=curScope();
+  const pending=reminders.filter(r=>!r.done&&(r.scope||'biz')===scope).length;
+  const btn=document.getElementById('remindBtn'),dbtn=document.getElementById('dRemindBtn');
+  if(btn)btn.classList.toggle('has',pending>0);
+  if(dbtn)dbtn.classList.toggle('has',pending>0);
 }
 function openRemForm(phone,id){
+  hostModal('remFormModal');
   editRemId=id||null;
+  const scope=curScope();
   const sel=document.getElementById('remPhone');
+  const phoneRow=sel?sel.closest('div'):null;
+  // 日常版不绑号码，隐藏号码下拉
+  if(phoneRow)phoneRow.style.display=scope==='daily'?'none':'';
   sel.innerHTML='<option value="">— 自定义事项，不选号码 —</option>'+profiles.map(p=>`<option value="${esc(p.phone)}">${esc(p.phone)}</option>`).join('');
   const r=id?reminders.find(x=>x.id===id):null;
   sel.value=r?(r.phone||''):(phone||'');
   document.getElementById('remTitle').value=r?(r.title||''):'';
   document.getElementById('remAt').value=r?toLocalInput(r.at):(phone?'':'');
+  const hint=document.querySelector('#remFormModal .desc');
+  if(hint)hint.textContent=scope==='daily'?'设个日期时间，到点提醒这件日常事项。':'选一个号码（或留空填自定义事项），设定日期时间。';
   document.getElementById('remFormModal').classList.add('show');
 }
 function toLocalInput(iso){
@@ -1296,11 +1399,12 @@ function saveReminder(){
   if(!title&&!phone){alert('请填提醒内容，或选一个号码');return}
   if(!at){alert('请选日期时间');return}
   const iso=new Date(at).toISOString();
+  const scope=curScope();
   if(editRemId){
     const r=reminders.find(x=>x.id===editRemId);
-    if(r){r.phone=phone;r.title=title||(phone?'回访 '+phone:'提醒');r.at=iso;r.fired=false;r.snoozeTo=null;}
+    if(r){r.phone=scope==='daily'?'':phone;r.title=title||(phone?'回访 '+phone:'提醒');r.at=iso;r.fired=false;r.snoozeTo=null;r.scope=scope;}
   }else{
-    reminders.push({id:Date.now()+Math.floor(Math.random()*1000),phone,title:title||('回访 '+phone),at:iso,done:false,fired:false,createdAt:Date.now()});
+    reminders.push({id:Date.now()+Math.floor(Math.random()*1000),phone:scope==='daily'?'':phone,title:title||('回访 '+phone),at:iso,done:false,fired:false,createdAt:Date.now(),scope});
   }
   saveData();closeModal('remFormModal');renderRemList();
   if(document.getElementById('remindModal').classList.contains('show'))renderRemList();
@@ -1319,6 +1423,7 @@ function checkReminders(){
   if(due){fireAlarm(due)}
 }
 function fireAlarm(r){
+  hostModal('alarmModal');
   r.fired=true;saveData();
   alarmCur=r;
   document.getElementById('alarmTitle').textContent=r.title||'提醒';
@@ -1890,6 +1995,48 @@ let dActiveCat='全部',dTime='all',dKw='',dFilterType='';
 let dEditId=null,dFormType='out',dFormCat='',dColorCatId=null;
 let dUndoItem=null,dUndoTimer=null,dRecognized=[];
 
+// ---------- 日常版顶部换色（可随心情切换，只影响日常版） ----------
+// 每款含底色与配套文字色；文字色经对比度校验均 ≥4.5:1。g=分组：bright鲜亮 / light浅亮 / deep沉稳
+// 日常版当前选择（与统一色板 UNI_COLORS 的 key 对应）；各版本各记各的选择，互不覆盖
+let _savedDHead=localStorage.getItem('daily_head_color');
+let dHeadKey=UNI_COLORS.some(x=>x.key===_savedDHead)?_savedDHead:'pear';
+// 把 hex 转相对亮度，用于给半透明按钮/统计块选配黑白玻璃色
+function dLum(hex){
+  const h=hex.replace('#',''),rgb=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);
+  const f=c=>c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4);
+  return .2126*f(rgb[0])+.7152*f(rgb[1])+.0722*f(rgb[2]);
+}
+function dApplyHeadColor(){
+  const c=uniColor(dHeadKey);
+  const r=document.documentElement.style;
+  const light=dLum(c.bg)>.5;
+  // 日常版顶栏用自己的主色，与通信版拉开深浅
+  r.setProperty('--d-head-bg',c.bg);
+  r.setProperty('--d-head-ink',c.ink);
+  r.setProperty('--d-head-glass',light?'rgba(255,255,255,.42)':'rgba(255,255,255,.18)');
+  r.setProperty('--d-head-glassline',light?'rgba(255,255,255,.62)':'rgba(255,255,255,.3)');
+  r.setProperty('--d-head-glass2',light?'rgba(255,255,255,.62)':'rgba(255,255,255,.3)');
+  applyActiveMode();
+}
+function dOpenHeadColor(){dRenderHeadGrid();document.getElementById('dHeadModal').classList.add('show')}
+function dRenderHeadGrid(){
+  let html='';
+  UNI_GROUPS.forEach(g=>{
+    html+=`<div class="dhead-gt">${g.t}</div>`;
+    html+=UNI_COLORS.filter(c=>c.g===g.k).map(c=>`
+      <div class="dhead-opt ${c.key===dHeadKey?'on':''}" onclick="dSetHeadColor('${c.key}')">
+        <div class="dhead-swatch" style="background:${c.bg};color:${c.ink}">${c.key===dHeadKey?'✓':''}</div>
+        <div class="nm">${c.name}</div><div class="ds">${c.ds}</div>
+      </div>`).join('');
+  });
+  document.getElementById('dHeadGrid').innerHTML=html;
+}
+function dSetHeadColor(key){
+  dHeadKey=key;
+  try{localStorage.setItem('daily_head_color',key)}catch(e){}
+  dApplyHeadColor();dRenderHeadGrid();
+}
+
 function dDefaultCats(){dOutCats=D_DEFAULT_OUT.map(x=>({...x}));dInCats=D_DEFAULT_IN.map(x=>({...x}));dCatSeqOut=9;dCatSeqIn=6}
 function dLoad(){
   try{
@@ -1943,6 +2090,7 @@ function switchMode(mode){
   document.getElementById('viewBiz').style.display=mode==='biz'?'':'none';
   document.getElementById('viewDaily').style.display=mode==='daily'?'':'none';
   document.querySelectorAll('.mode-tab').forEach(t=>t.classList.toggle('on',t.dataset.mode===mode));
+  applyActiveMode(); // Tab栏/下划线/强调色跟随当前版本联动
   if(mode==='daily')dRender();
   try{window.scrollTo({top:0})}catch(e){}
 }
@@ -2282,10 +2430,10 @@ function dOpenPoster(){
   const out=data.filter(r=>r.type==='out').reduce((s,r)=>s+Number(r.amount||0),0);
   const inc=data.filter(r=>r.type==='in').reduce((s,r)=>s+Number(r.amount||0),0);
   document.getElementById('dPosterBox').innerHTML=`
-    <div class="ph"><h3>日常账 · 收支明细</h3><p>统计范围：${dTime==='all'?'全部':dTime==='month'?dMonthStr():'近30天'}　|　${data.length} 笔</p></div>
+    <div class="ph"><h3>日常版 · 收支明细</h3><p>统计范围：${dTime==='all'?'全部':dTime==='month'?dMonthStr():'近30天'}　|　${data.length} 笔</p></div>
     <div class="pstat"><div><b>${dMoney(out)}</b><br>支出(元)</div><div><b>${dMoney(inc)}</b><br>收入(元)</div><div><b>${dMoney(inc-out)}</b><br>结余(元)</div></div>
     ${data.slice(0,60).map(r=>`<div class="prow"><span class="pn">${esc(r.date)} · ${esc(r.cat)}</span>　<b style="color:${r.type==='in'?'#12a06a':'#e04545'}">${r.type==='in'?'+':'-'}${dMoney(r.amount)}</b>${r.note?'<br><span style="font-size:11px;color:#7a8394">'+esc(r.note)+'</span>':''}</div>`).join('')}
-    <div class="pf">— 由日常账工具生成 · 只读 —</div>`;
+    <div class="pf">— 由日常版工具生成 · 只读 —</div>`;
   document.getElementById('dPosterImgWrap').style.display='none';
   document.getElementById('dPosterModal').classList.add('show');
 }
@@ -2304,7 +2452,7 @@ function dMakePosterImage(){
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
   x.fillStyle=brandBar;x.fillRect(0,0,W,10);
   let y=pad+10;
-  x.fillStyle=ink;x.font='bold 40px '+font;x.fillText('日常账 · 收支明细',pad,y);y+=52;
+  x.fillStyle=ink;x.font='bold 40px '+font;x.fillText('日常版 · 收支明细',pad,y);y+=52;
   x.fillStyle=sub;x.font='22px '+font;x.fillText('统计范围：'+(dTime==='all'?'全部':dTime==='month'?dMonthStr():'近30天')+'　|　'+data.length+' 笔',pad,y);y+=40;
   x.fillStyle=line;x.fillRect(pad,y,W-pad*2,2);y+=18;
   const stats=[['支出',dMoney(out),'#e04545'],['收入',dMoney(inc),'#12a06a'],['结余',dMoney(inc-out),brand2]];
@@ -2324,7 +2472,7 @@ function dMakePosterImage(){
     y+=lineH;
   });
   x.fillStyle=line;x.fillRect(pad,y,W-pad*2,1);y+=14;
-  x.fillStyle='#aeb7c6';x.font='19px '+font;x.textAlign='center';x.fillText('— 由日常账工具生成 · 只读 —',W/2,y);
+  x.fillStyle='#aeb7c6';x.font='19px '+font;x.textAlign='center';x.fillText('— 由日常版工具生成 · 只读 —',W/2,y);
   try{const url=c.toDataURL('image/png');document.getElementById('dPosterImg').src=url;document.getElementById('dPosterImgWrap').style.display='block'}
   catch(e){alert('图片生成失败：'+e.message)}
 }
@@ -2348,7 +2496,7 @@ function dExportXLSX(){
     const blob=new Blob([xlsxFileBytes(cols,rows)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
     const ds=dTodayStr().replace(/-/g,'');
-    a.download='日常账_'+ds+'.xlsx';document.body.appendChild(a);a.click();a.remove();
+    a.download='日常版_'+ds+'.xlsx';document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(e){alert('Excel 导出失败：'+e.message)}
 }
@@ -2357,13 +2505,13 @@ function dExportCSV(){
   const q=v=>'"'+String(v==null?'':v).replace(/[\r\n]+/g,' ').replace(/"/g,'""')+'"';
   const csv='\ufeff'+[cols.map(q).join(',')].concat(rows.map(r=>r.map(q).join(','))).join('\r\n');
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob);
-  const a=document.createElement('a');a.href=url;a.download='日常账_'+dTodayStr().replace(/-/g,'')+'.csv';
+  const a=document.createElement('a');a.href=url;a.download='日常版_'+dTodayStr().replace(/-/g,'')+'.csv';
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function dExportBackup(){
-  const payload={app:'日常账',version:1,exportedAt:new Date().toISOString(),records:dRecords,outCats:dOutCats,inCats:dInCats,catSeqOut:dCatSeqOut,catSeqIn:dCatSeqIn};
+  const payload={app:'日常版',version:1,exportedAt:new Date().toISOString(),records:dRecords,outCats:dOutCats,inCats:dInCats,catSeqOut:dCatSeqOut,catSeqIn:dCatSeqIn};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);
-  const a=document.createElement('a');a.href=url;a.download='日常账备份_'+dTodayStr().replace(/-/g,'')+'.json';
+  const a=document.createElement('a');a.href=url;a.download='日常版备份_'+dTodayStr().replace(/-/g,'')+'.json';
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function dImportBackup(event){
@@ -2373,7 +2521,7 @@ function dImportBackup(event){
     try{
       const o=JSON.parse(reader.result);
       if(!o||!Array.isArray(o.records))throw new Error('文件格式不对');
-      if(!confirm('导入将覆盖当前日常账的 '+dRecords.length+' 笔记录，确定继续？（业务账不受影响）'))return;
+      if(!confirm('导入将覆盖当前日常版的 '+dRecords.length+' 笔记录，确定继续？（通信版不受影响）'))return;
       dRecords=o.records;
       dOutCats=Array.isArray(o.outCats)&&o.outCats.length?o.outCats:D_DEFAULT_OUT.map(x=>({...x}));
       dInCats=Array.isArray(o.inCats)&&o.inCats.length?o.inCats:D_DEFAULT_IN.map(x=>({...x}));
@@ -2391,7 +2539,7 @@ document.getElementById('dKw').oninput=e=>{dKw=e.target.value.trim();dRender()};
 loadData();
 dLoad();
 renderFilters();renderTimeChips();applyTheme(theme);render();
-dRenderFilters();dRenderTimeChips();dRender();
+dApplyHeadColor();dRenderFilters();dRenderTimeChips();dRender();
 updateRemindDot();
 checkReminders();
 setInterval(checkReminders,20000);
