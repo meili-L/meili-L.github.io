@@ -1998,18 +1998,20 @@ function buildTableData(){
   const cols=['开号日期','手机号','套餐价值'].concat(expCats.map(c=>c.name)).concat(['备注']);
   const clean=v=>String(v==null?'':v).replace(/[\r\n]+/g,' / ').trim();
   const rows=[];
-  profiles.forEach(p=>{
-    const open=bizDate(p.openDate)||'';
-    const tags=profileCats(p); // 已排除撤单，与生成图片/预览一致
-    const bizs=(p.bizs||[]).filter(b=>b.status!=='已撤单');
-    // 套餐价值：该号码所有有效业务金额合计
+  // 跟随当前筛选：filteredProfiles() 已封装时间/类目/来源/搜索；未筛选时返回全部号码
+  // 用 bizs（命中筛选的业务）算金额/备注/类目打勾，做到「所见即所得」
+  filteredProfiles().forEach(fp=>{
+    const open=bizDate(fp.openDate)||'';
+    const bizs=(fp.bizs||[]).filter(b=>b.status!=='已撤单');
+    const tags=[]; bizs.forEach(b=>(b.tags||[]).forEach(t=>{if(!tags.includes(t))tags.push(t)}));
+    // 套餐价值：该号码命中筛选的有效业务金额合计
     let sum=0,hasAmt=false;
     bizs.forEach(b=>{ if(b.amount!==''&&b.amount!=null){const n=Number(b.amount);if(!isNaN(n)){sum+=n;hasAmt=true}} });
     const amount=hasAmt?String(+sum.toFixed(2)):'';
     // 备注：业务内容 + 备注合并，去掉换行，多笔用「；」连接
     const note=bizs.map(b=>{const c=clean(b.content||''),n=clean(b.note||'');return n?(c+'（'+n+'）'):c}).filter(Boolean).join('；');
     const marks=expCats.map(c=>tags.includes(c.name)?'1':''); // 命中类目填 1，否则留空
-    rows.push([open,p.phone,amount].concat(marks).concat([note]));
+    rows.push([open,fp.phone,amount].concat(marks).concat([note]));
   });
   return {cols,rows};
 }
@@ -2676,7 +2678,8 @@ function dOpenBackup(){
 }
 function dBuildTableData(){
   const cols=['日期','类型','类目','金额(元)','支付方式','备注'];
-  const rows=dRecords.slice().sort((a,b)=>a.date<b.date?1:-1).map(r=>[
+  // 跟随当前筛选：dFiltered() 已封装类目/时间/类型/搜索；未筛选时返回全量
+  const rows=dFiltered().slice().sort((a,b)=>a.date<b.date?1:-1).map(r=>[
     r.date, r.type==='in'?'收入':'支出', r.cat, dMoney(r.amount), r.pay||'', r.note||''
   ]);
   return {cols,rows};
