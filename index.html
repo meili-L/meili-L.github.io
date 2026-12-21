@@ -202,6 +202,21 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .empty-state { padding: 60px 0; text-align: center; color: var(--ink-faint); }
 
+/* 轻账本产品介绍 · 内嵌幻灯片 */
+.deck-embed { margin-top: 34px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.deck-embed-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding: 26px 30px 22px; flex-wrap: wrap; }
+.deck-embed-kicker { margin: 0 0 8px; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: var(--accent); }
+.deck-embed-title { margin: 0; font-size: clamp(19px, 2.4vw, 27px); letter-spacing: -.02em; }
+.deck-embed-desc { margin: 8px 0 0; font-size: 13px; color: var(--ink-soft); }
+.deck-embed-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.deck-btn { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 99px; padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer; background: var(--accent); color: #fff; text-decoration: none; transition: transform .2s var(--ease), filter .2s var(--ease); }
+.deck-btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
+.deck-btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent-soft); }
+.deck-embed-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0D405B; border-top: 1px solid var(--line); }
+.deck-embed-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.deck-embed-frame:fullscreen { aspect-ratio: auto; }
+.deck-embed-frame:fullscreen iframe { width: 100vw; height: 100vh; }
+
 /* ---------- 作品微动画封面（贴真机界面 · 动态演示） ---------- */
 .mini{position:absolute;inset:0;background:var(--mbg);color:var(--mfg);padding:20px 22px;display:flex;flex-direction:column;font-size:13px;overflow:hidden}
 .m-head{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:800;margin-bottom:16px}
@@ -318,9 +333,34 @@ ul { margin: 0; padding: 0; list-style: none; }
 .mini-ocr .m-tr i:first-child{width:34%}
 .mini-ocr .m-tr i:last-child{width:56%;background:var(--msoft)}
 
+/* 幻灯片作品封面：封面页 ↔ 亮点页 轮播 */
+.mini-slides{padding:0!important;background:linear-gradient(155deg,#0D405B,#082A3C)!important;color:#fff!important}
+.sl-scene{position:absolute;inset:0;padding:20px 22px;display:flex;flex-direction:column;justify-content:flex-start}
+.sl-top{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:800;margin-bottom:12px}
+.sl-logo{width:26px;height:26px;border-radius:7px;background:#4fe0b0;color:#0D405B;display:grid;place-items:center;font-size:15px;flex:0 0 auto}
+.sl-state{margin-left:auto;font-size:10px;font-weight:700;background:rgba(79,224,176,.16);color:#6fe8c0;border-radius:99px;padding:4px 10px;white-space:nowrap}
+.mini.play.mini-slides .sl-scene.a{animation:sl-a 6.4s var(--ease) infinite}
+.mini.play.mini-slides .sl-scene.b{animation:sl-b 6.4s var(--ease) infinite}
+@keyframes sl-a{0%,42%{opacity:1;transform:none}50%,92%{opacity:0;transform:translateX(-18px)}100%{opacity:1;transform:none}}
+@keyframes sl-b{0%,42%{opacity:0;transform:translateX(18px)}50%,92%{opacity:1;transform:none}100%{opacity:0;transform:translateX(18px)}}
+.sl-cover{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.sl-kicker{font-size:9px;letter-spacing:2px;color:#6fe8c0;font-weight:700;margin:0 0 8px}
+.sl-big{font-size:clamp(38px,5vw,58px);font-weight:900;letter-spacing:-.03em;line-height:1}
+.sl-line{width:46px;height:3px;border-radius:3px;background:#4fe0b0;margin:12px 0}
+.sl-sub{font-size:12px;color:rgba(255,255,255,.72);margin:0}
+.sl-dots{display:flex;gap:6px;margin:12px 0 0}
+.sl-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.28)}
+.sl-dots i.on{background:#4fe0b0;width:18px;border-radius:99px}
+.sl-scene .m-tip{position:absolute;left:22px;right:22px;bottom:16px;margin-top:0;padding-top:0;color:#8FB6C6;font-size:10px}
+.sl-feats{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.sl-feat{display:flex;gap:11px;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(79,224,176,.14);border-radius:10px;padding:10px 12px}
+.sl-ic{font-size:20px;width:30px;text-align:center;flex:0 0 auto}
+.sl-feat b{display:block;font-size:13px;color:#fff}
+.sl-feat small{display:block;font-size:10px;color:rgba(255,255,255,.6);margin-top:2px}
+
 @media (prefers-reduced-motion: reduce){
   .mini *{animation:none!important;opacity:1!important;transform:none!important;stroke-dashoffset:0!important;width:auto!important}
-  .mini-tange .m-scene.home,.mini-call .cl-scene.b{display:none!important}
+  .mini-tange .m-scene.home,.mini-call .cl-scene.b,.mini-slides .sl-scene.b{display:none!important}
 }
 
 /* ---------- About ---------- */
@@ -591,10 +631,29 @@ ul { margin: 0; padding: 0; list-style: none; }
           <button class="filter is-active" type="button" data-filter="all" aria-pressed="true">全部</button>
           <button class="filter" type="button" data-filter="miniapp" aria-pressed="false">小程序</button>
           <button class="filter" type="button" data-filter="web" aria-pressed="false">网页</button>
+          <button class="filter" type="button" data-filter="slides" aria-pressed="false">PPT</button>
         </div>
 
         <div class="works-grid" id="works-grid" aria-live="polite"></div>
         <p class="empty-state" id="empty-state" hidden>这里暂时还没有作品。</p>
+
+        <!-- 轻账本产品介绍：内嵌幻灯片，可直接翻页 -->
+        <div class="deck-embed reveal" id="deckEmbed">
+          <div class="deck-embed-head">
+            <div>
+              <p class="deck-embed-kicker">在线幻灯片 · 轻账本</p>
+              <h3 class="deck-embed-title">14 页，讲清一个作品从想法到落地</h3>
+              <p class="deck-embed-desc">直接用 ← → 或手指左右滑动翻页，也可点开全屏查看 / 下载 PPTX。</p>
+            </div>
+            <div class="deck-embed-actions">
+              <button class="deck-btn" type="button" id="deckFullscreen">全屏查看 ↗</button>
+              <a class="deck-btn ghost" href="jizhang-intro.html" target="_blank" rel="noopener noreferrer">新窗口打开 →</a>
+            </div>
+          </div>
+          <div class="deck-embed-frame">
+            <iframe id="deckFrame" src="jizhang-intro.html" title="轻账本产品介绍幻灯片" loading="lazy" allowfullscreen></iframe>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -648,6 +707,16 @@ const works = [
     tags: ["小程序", "效率工具", "记账"],
     featured: true,
     link: "jizhang.html",
+  },
+  {
+    title: "轻账本 · 产品介绍",
+    category: "slides",
+    year: "2026",
+    desc: "14 页演示文稿，讲清轻账本解决了什么问题、有哪些亮点、怎么一步步用。既是作品介绍，也是一份可下载编辑的 PPT。",
+    tags: ["PPT", "产品介绍", "演示文稿"],
+    demo: "slides",
+    tone: { bg: "#0D405B", fg: "#4fe0b0", soft: "#1E3A55" },
+    link: "jizhang-intro.html",
   },
   {
     title: "踏歌而行",
@@ -754,6 +823,28 @@ function buildMini(work) {
         </div>
       </div>
       <div class="m-tip">不上传服务器 · 逐行还原可编辑表格</div>`;
+  } else if (work.demo === "slides") {
+    html = `<div class="sl-scene a">
+        <div class="sl-top"><span class="sl-logo">▤</span><b>轻账本 · 产品介绍</b><i class="sl-state">PPT · 14 页</i></div>
+        <div class="sl-cover">
+          <p class="sl-kicker">LIGHT LEDGER · 2026</p>
+          <div class="sl-big">轻账本</div>
+          <div class="sl-line"></div>
+          <p class="sl-sub">把想法落地，做成能用的东西</p>
+        </div>
+        <div class="sl-dots"><i class="on"></i><i></i><i></i><i></i></div>
+        <div class="m-tip">14 页演示文稿 · 点开在线翻页 / 下载编辑</div>
+      </div>
+      <div class="sl-scene b">
+        <div class="sl-top"><span class="sl-logo">▤</span><b>三大亮点</b><i class="sl-state">03 / 14</i></div>
+        <div class="sl-feats">
+          <div class="sl-feat"><span class="sl-ic">📷</span><div><b>拍照识别</b><small>截图入账，自动识别金额类目</small></div></div>
+          <div class="sl-feat"><span class="sl-ic">🎨</span><div><b>19 套配色</b><small>双视图各自记忆，颜色随心换</small></div></div>
+          <div class="sl-feat"><span class="sl-ic">🔒</span><div><b>只存本机</b><small>数据不上传，可备份可恢复</small></div></div>
+        </div>
+        <div class="sl-dots"><i></i><i class="on"></i><i></i><i></i></div>
+        <div class="m-tip">可下载 PPTX 编辑 · 也可网页直接翻看</div>
+      </div>`;
   } else if (work.demo === "call") {
     html = `<div class="cl-scene a">
         <div class="m-head"><span class="m-logo">◎</span><b>外呼助手</b><i class="m-state">在线演示</i></div>
@@ -920,6 +1011,15 @@ works.forEach((work, index) => grid.appendChild(createCard(work, index)));
       stage.addEventListener('mouseenter',function(){clearTimeout(timer)});
       stage.addEventListener('mouseleave',function(){if(reduce)return;var left=Math.max(400,durs[i]-(Date.now()-stepStart));timer=setTimeout(tick,left)});
       document.addEventListener('visibilitychange',function(){if(document.hidden)clearTimeout(timer);else if(!reduce){var left=Math.max(400,durs[i]-(Date.now()-stepStart));timer=setTimeout(tick,left)}});
+    })();
+    // 内嵌幻灯片：全屏查看
+    (function(){
+      var btn=document.getElementById('deckFullscreen'),frame=document.getElementById('deckEmbed');
+      if(!btn||!frame)return;
+      btn.addEventListener('click',function(){
+        if(frame.requestFullscreen){frame.requestFullscreen()}
+        else if(frame.webkitRequestFullscreen){frame.webkitRequestFullscreen()}
+      });
     })();
 
 /* ---------- 类型筛选 ---------- */
