@@ -205,17 +205,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .empty-state { padding: 60px 0; text-align: center; color: var(--ink-faint); }
 
 /* 轻账本产品介绍 · 全屏看图入口 */
-.deck-embed { margin-top: 34px; border-radius: var(--radius); overflow: hidden; background: radial-gradient(120% 180% at 82% -20%, rgba(55,204,163,.16), transparent 55%), var(--bg-soft); }
-.deck-cta { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 38px 34px; flex-wrap: wrap; }
-.deck-cta-copy { flex: 1 1 320px; max-width: 640px; }
-.deck-embed-kicker { margin: 0 0 10px; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: var(--accent); }
-.deck-embed-title { margin: 0; color: var(--ink); font-size: clamp(20px, 2.6vw, 30px); letter-spacing: -.02em; line-height: 1.3; }
-.deck-embed-desc { margin: 12px 0 0; font-size: 14px; color: var(--ink-soft); line-height: 1.7; }
-.deck-cta-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.deck-btn { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 99px; padding: 12px 20px; font-size: 14px; font-weight: 700; cursor: pointer; background: var(--accent); color: #062E40; text-decoration: none; transition: transform .2s var(--ease), filter .2s var(--ease); }
-.deck-btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
-.deck-btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent-soft); }
-.deck-btn-hero { padding: 15px 26px; font-size: 15px; box-shadow: 0 8px 24px rgba(55,204,163,.25); }
 
 /* ---------- 作品微动画封面（贴真机界面 · 动态演示） ---------- */
 .mini{position:absolute;inset:0;background:var(--mbg);color:var(--mfg);padding:20px 22px;display:flex;flex-direction:column;font-size:13px;overflow:hidden}
@@ -636,21 +625,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 
         <div class="works-grid" id="works-grid" aria-live="polite"></div>
         <p class="empty-state" id="empty-state" hidden>这里暂时还没有作品。</p>
-
-        <!-- 轻账本产品介绍：全屏看图入口 -->
-        <div class="deck-embed reveal" id="deckEmbed">
-          <div class="deck-cta">
-            <div class="deck-cta-copy">
-              <p class="deck-embed-kicker">在线幻灯片 · 轻账本</p>
-              <h3 class="deck-embed-title">14 页，讲清一个作品从想法到落地</h3>
-              <p class="deck-embed-desc">从痛点、亮点到上手步骤，一份幻灯片讲清轻账本。点「全屏查看」在新窗口全屏翻页，手机上也能看完整。</p>
-            </div>
-            <div class="deck-cta-actions">
-              <a class="deck-btn deck-btn-hero" href="jizhang-intro.html" target="_blank" rel="noopener noreferrer">⛶ 全屏查看 PPT →</a>
-              <a class="deck-btn ghost" href="轻账本.pptx" download="轻账本-产品介绍.pptx">下载 PPT ↓</a>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
 
