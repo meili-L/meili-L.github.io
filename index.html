@@ -347,9 +347,31 @@ ul { margin: 0; padding: 0; list-style: none; }
 .sl-feat b{display:block;font-size:13px;color:#fff}
 .sl-feat small{display:block;font-size:10px;color:rgba(255,255,255,.6);margin-top:2px}
 
+/* 轻文档 · 可编辑 Word */
+.dp-scene{position:absolute;inset:0;padding:20px 22px;display:flex;flex-direction:column;justify-content:flex-start}
+.dp-top{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:800;margin-bottom:12px}
+.dp-logo{width:26px;height:26px;border-radius:7px;background:#37cca3;color:#062E40;display:grid;place-items:center;font-size:15px;flex:0 0 auto}
+.dp-state{margin-left:8px;font-size:10px;font-weight:700;background:rgba(55,204,163,.16);color:#6fe8c0;border-radius:99px;padding:4px 10px;white-space:nowrap}
+.mini.play.mini-docpad .dp-scene.a{animation:sl-a 6.4s var(--ease) infinite}
+.mini.play.mini-docpad .dp-scene.b{animation:sl-b 6.4s var(--ease) infinite}
+.dp-bar{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.06);border:1px solid rgba(55,204,163,.18);border-radius:8px;padding:6px 9px;margin-bottom:12px;font-size:10px;color:rgba(255,255,255,.72)}
+.dp-bar span{white-space:nowrap}
+.dp-bar-b{font-weight:900;color:#fff}
+.dp-bar-accent{margin-left:auto;background:#37cca3;color:#062E40;font-weight:800;border-radius:99px;padding:3px 9px}
+.dp-paper{flex:1;min-height:0;margin-bottom:24px;background:#fff;border-radius:5px;padding:16px 18px;box-shadow:0 10px 26px rgba(0,0,0,.28)}
+.dp-ptitle{font-size:15px;font-weight:900;text-align:center;color:#1e2530;letter-spacing:4px;margin-bottom:14px}
+.dp-pline{height:6px;border-radius:3px;background:#d7dde6;margin-bottom:9px}
+.dp-pline.w90{width:90%}.dp-pline.w100{width:100%}.dp-pline.w75{width:75%}.dp-pline.w60{width:60%}
+.dp-opts{flex:1;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.dp-opt{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.06);border:1px solid rgba(55,204,163,.14);border-radius:10px;padding:10px 13px;font-size:12px}
+.dp-opt span{color:rgba(255,255,255,.65)}
+.dp-opt b{color:#fff;font-weight:700}
+.dp-export{text-align:center;background:#37cca3;color:#062E40;font-weight:800;font-size:13px;border-radius:99px;padding:11px;margin-bottom:4px}
+.dp-scene .m-tip{position:absolute;left:22px;right:22px;bottom:16px;margin-top:0;padding-top:0;color:#8FB6C6;font-size:10px}
+
 @media (prefers-reduced-motion: reduce){
   .mini *{animation:none!important;opacity:1!important;transform:none!important;stroke-dashoffset:0!important;width:auto!important}
-  .mini-tange .m-scene.home,.mini-call .cl-scene.b,.mini-slides .sl-scene.b{display:none!important}
+  .mini-tange .m-scene.home,.mini-call .cl-scene.b,.mini-slides .sl-scene.b,.mini-docpad .dp-scene.b{display:none!important}
 }
 
 /* ---------- About ---------- */
@@ -690,6 +712,16 @@ const works = [
     link: "jizhang-intro.html",
   },
   {
+    title: "轻文档",
+    category: "miniapp",
+    year: "2026",
+    desc: "简易可编辑的排版小程序：字体、字号、颜色、行距、页边距随心调，支持插入图片、常用模板与多文档管理，一键导出可继续编辑的 Word 文档。数据只存本机。",
+    tags: ["小程序", "效率工具", "Word 导出"],
+    demo: "docpad",
+    tone: { bg: "#12263A", fg: "#37CCA3", soft: "#1B3952" },
+    link: "docxpad.html",
+  },
+  {
     title: "踏歌而行",
     category: "miniapp",
     year: "2026",
@@ -815,6 +847,30 @@ function buildMini(work) {
         </div>
         <div class="sl-dots"><i></i><i class="on"></i><i></i><i></i></div>
         <div class="m-tip">可下载 PPTX 编辑 · 也可网页直接翻看</div>
+      </div>`;
+  } else if (work.demo === "docpad") {
+    html = `<div class="dp-scene a">
+        <div class="dp-top"><span class="dp-logo">▤</span><b>轻文档</b><i class="dp-state">可编辑 Word</i></div>
+        <div class="dp-bar"><span>宋体</span><span>小四</span><span class="dp-bar-b">B</span><span>I</span><span>U</span><span class="dp-bar-accent">导出 Word</span></div>
+        <div class="dp-paper">
+          <div class="dp-ptitle">通　知</div>
+          <div class="dp-pline w90"></div>
+          <div class="dp-pline w100"></div>
+          <div class="dp-pline w75"></div>
+          <div class="dp-pline w60"></div>
+        </div>
+        <div class="m-tip">字体字号 · 行距页边距 · 所见即所得</div>
+      </div>
+      <div class="dp-scene b">
+        <div class="dp-top"><span class="dp-logo">▤</span><b>排版与导出</b><i class="dp-state">.docx</i></div>
+        <div class="dp-opts">
+          <div class="dp-opt"><span>字体</span><b>微软雅黑 ▾</b></div>
+          <div class="dp-opt"><span>字号</span><b>三号 16 ▾</b></div>
+          <div class="dp-opt"><span>行距</span><b>1.5 倍 ▾</b></div>
+          <div class="dp-opt"><span>页边距</span><b>标准 2.54cm ▾</b></div>
+        </div>
+        <div class="dp-export">↓ 导出可编辑 Word</div>
+        <div class="m-tip">Word / WPS 打开后可继续编辑</div>
       </div>`;
   } else if (work.demo === "call") {
     html = `<div class="cl-scene a">
