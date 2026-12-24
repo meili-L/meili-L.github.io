@@ -1254,7 +1254,8 @@ function scopeInfoBiz(){
   if(sourceFilter)parts.push(sourceFilter==='self'?'我垫付':'资金账户');
   if(keyword)parts.push('关键词「'+keyword+'」');
   const data=filteredProfiles(),bizs=data.reduce((s,p)=>s+p.bizs.length,0);
-  return {text:'当前：'+parts.join(' · ')+' · 共 '+bizs+' 笔',short:parts.join(' · '),phones:data.length,bizs};
+  const cat=activeTag==='全部'?'全部类目':activeTag;
+  return {text:'当前：'+parts.join(' · ')+' · 共 '+bizs+' 笔',short:parts.join(' · '),phones:data.length,bizs,cat};
 }
 function scopeInfoDaily(){
   const parts=[dTime==='month'?'本月':dTime==='last30'?'近30天':'全部时间',
@@ -1905,7 +1906,7 @@ function instRender(tab){
 function openPoster(){
   const data=filteredProfiles(),phones=data.length,bizs=data.reduce((s,p)=>s+p.bizs.length,0),sc=scopeInfoBiz();
   document.getElementById('posterBox').innerHTML=`
-    <div class="ph"><h3>业务明细 · 拉新送卡</h3><p>统计范围：${sc.short} · 共 ${sc.bizs} 笔（含已撤单）　|　${phones} 个号码</p></div>
+    <div class="ph"><h3>业务明细 · ${esc(sc.cat)}</h3><p>统计范围：${sc.short} · 共 ${sc.bizs} 笔（含已撤单）　|　${phones} 个号码</p></div>
     <div class="pstat"><div><b>${phones}</b><br>号码数</div><div><b>${bizs}</b><br>业务笔数<small>含已撤单</small></div></div>
     ${data.map(p=>`<div class="prow"><span class="pn">${esc(p.phone)}</span>${(p.cats||[]).length?' <span style="font-size:11px;color:var(--brand2);font-weight:600">['+p.cats.map(esc).join(' · ')+']</span>':''}
       ${p.bizs.map(b=>`<div style="padding:4px 0 4px 8px;border-left:2px solid var(--tag-bg);margin-top:4px">
@@ -2002,7 +2003,10 @@ function doMakePosterImage(masked){
   x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
   x.fillStyle=brandBar;x.fillRect(0,0,W,10);
   let y=pad+10;
-  x.fillStyle=ink;x.font='bold 40px '+font;x.fillText('业务明细 · 拉新送卡',pad,y);y+=52;
+  const title='业务明细 · '+sc.cat;
+  x.fillStyle=ink;x.font='bold 40px '+font;
+  if(x.measureText(title).width>W-pad*2)x.font='bold 28px '+font;
+  x.fillText(title,pad,y);y+=52;
   const scopeLine='统计范围：'+sc.short+' · 共 '+bizs+' 笔（含已撤单）';
   x.fillStyle=sub;x.font='22px '+font;
   if(x.measureText(scopeLine).width>W-pad*2)x.font='17px '+font;
