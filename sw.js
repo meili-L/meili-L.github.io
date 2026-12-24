@@ -1,5 +1,5 @@
 /* 轻账本 Service Worker — 满足 PWA 可安装条件 + 基础离线 */
-const CACHE = 'qzb-v2';
+const CACHE = 'qzb-v3';
 const SHELL = ['./', './index.html', './jizhang.html', './manifest.json'];
 
 self.addEventListener('install', e => {

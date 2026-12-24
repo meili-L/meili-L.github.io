@@ -362,7 +362,7 @@
         <button class="headbtn act" onclick="openTheme()" title="换颜色">🎨</button>
       </h1>
       <div class="sub">截图/文字自动识别 · 类目自己勾 · 删错可撤回</div>
-      <button class="head-contact" onclick="openContact()" title="联系作者 / 提需求">📮 联系作者 / 提需求</button>
+      <a class="head-contact" href="mailto:453240437@qq.com?subject=%E8%BD%BB%E8%B4%A6%E6%9C%AC%E5%8F%8D%E9%A6%88" onclick="openContact();return false" title="联系作者 / 提需求">📮 联系作者 / 提需求</a>
       <div class="scope-line" id="scopeLine">当前：全部时间 · 全部类目 · 共 0 笔</div>
       <div class="stats">
         <div class="stat"><div class="n" id="sPhone">0</div><div class="l">号码数</div></div>
@@ -618,7 +618,7 @@
           <button class="headbtn act" onclick="dOpenCat()" title="管理类目">🏷️</button>
         </h1>
         <div class="sub">每一笔收支，清清楚楚 · 数据只存本机 · 类目自己定</div>
-        <button class="head-contact" onclick="openContact()" title="联系作者 / 提需求">📮 联系作者 / 提需求</button>
+        <a class="head-contact" href="mailto:453240437@qq.com?subject=%E8%BD%BB%E8%B4%A6%E6%9C%AC%E5%8F%8D%E9%A6%88" onclick="openContact();return false" title="联系作者 / 提需求">📮 联系作者 / 提需求</a>
         <div class="scope-line" id="dScopeLine">当前：全部时间 · 全部类目 · 共 0 笔</div>
         <div class="stats">
           <div class="stat"><div class="n" id="dToday">0</div><div class="l">今日支出</div></div>
@@ -1215,7 +1215,11 @@ const PRODUCT_SIGN='轻账本 · meili-L.github.io/jizhang.html';
 const MASK_PREF_KEY='jizhang_mask_pref_v1';
 let _maskPending=null;
 function closeAllModals(){document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'))}
-function openContact(){closeAllModals();document.getElementById('contactModal').classList.add('show')}
+function openContact(){
+  closeAllModals();
+  const m=document.getElementById('contactModal');
+  if(m)m.classList.add('show');
+}
 function ocrFailContact(id){const el=document.getElementById(id);if(el)el.insertAdjacentHTML('beforeend',' <button class="ocr-contact" onclick="openContact()">联系作者</button>')}
 function fallbackCopy(t,ok){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(e){}ta.remove()}
 function copyContact(btn){
