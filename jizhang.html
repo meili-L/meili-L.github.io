@@ -372,7 +372,7 @@
       </div>
     </div>
     <div class="sheet">
-      <div class="tip">点右下角「＋」→ 传截图 / 粘贴文字自动识别，或手动填。每笔业务勾好的类目，会自动汇总到号码下方显示。</div>
+      <div class="tip">点右下角「＋」→ 传截图 / 粘贴文字自动识别，或手动填。每笔业务勾好的类目，会自动汇总到号码下方显示。筛选类目可多选，再点一次取消，点「全部」清空。</div>
       <div class="filters" id="filters"></div>
       <div class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
@@ -628,7 +628,7 @@
         </div>
       </div>
       <div class="sheet">
-        <div class="tip">点右下角「＋」→ 传小票/账单截图识别，或手动记一笔。支出红色、收入绿色，按类目自动汇总。</div>
+        <div class="tip">点右下角「＋」→ 传小票/账单截图识别，或手动记一笔。支出红色、收入绿色，按类目自动汇总。筛选类目可多选，再点一次取消，点「全部」清空。</div>
         <div class="filters" id="dFilters"></div>
         <div class="d-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="dKw" placeholder="搜事项 / 备注 / 类目"></div>
         <div class="timebar"><div class="filters" id="dTimeChips"></div></div>
@@ -840,7 +840,7 @@ function saveData(){
 let profiles=[];
 let trash=[],trashSeq=1,undoItem=null,undoTimer=null;
 let recognized=[],ocrText='';
-let activeTag='全部',keyword='',editPhone='',editIdx=-1,addPhone='',menuPhone='',odPhone='';
+let activeTags=[],keyword='',editPhone='',editIdx=-1,addPhone='',menuPhone='',odPhone='';
 let timeRange='all', customFrom='', customTo='';  // 时间筛选：all/month/last30/custom
 let sourceFilter='';  // 来源筛选：''全部 / 'self'我垫付 / 'acct'资金账户
 function toggleSourceFilter(v){
@@ -965,19 +965,25 @@ function tagGray(name){return `<span class="tg-gray"${tagStyle(name)}>${esc(name
 function tagTheme(name,cls='tg-theme'){return `<span class="${cls}">${esc(name)}</span>`}
 function renderFilters(){
   const f=document.getElementById('filters');
-  let html=`<div class="chip ${activeTag==='全部'?'on':''}" data-t="全部">全部</div>`;
+  let html=`<div class="chip ${activeTags.length===0?'on':''}" data-t="全部" title="清空类目选择">全部</div>`;
   categories.forEach(c=>{
     const isHot=c.name==='拉新送卡';
-    const on=activeTag===c.name;
+    const on=activeTags.includes(c.name);
     let st='';
     if(c.color){
       st=` style="background:${on?c.color:hex2rgba(c.color,.12)};color:${on?'#fff':c.color};border-color:${c.color}"`;
     }
-    html+=`<div class="chip ${isHot&&!c.color?'hot':''} ${on?'on':''}"${st} data-t="${esc(c.name)}">${esc(c.name)}</div>`;
+    html+=`<div class="chip ${isHot&&!c.color?'hot':''} ${on?'on':''}"${st} data-t="${esc(c.name)}" title="可多选，再点一次取消">${esc(c.name)}</div>`;
   });
   html+=`<div class="chip manage" id="manageChip">＋ 管理</div>`;
   f.innerHTML=html;
-  f.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=()=>{activeTag=c.dataset.t;renderFilters();render()});
+  f.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=()=>{
+    const t=c.dataset.t;
+    if(t==='全部')activeTags=[];
+    else if(activeTags.includes(t))activeTags=activeTags.filter(x=>x!==t);
+    else activeTags.push(t); // 多选：命中任一所选类目即显示
+    renderFilters();render();
+  });
   document.getElementById('manageChip').onclick=openCat;
 }
 function renderTimeChips(){
@@ -1090,7 +1096,7 @@ function renameCat(id,val){
     p.bizs.forEach(b=>b.tags=b.tags.map(t=>t===old?val:t));
     p.cats=(p.cats||[]).map(t=>t===old?val:t);
   });
-  if(activeTag===old)activeTag=val;
+  activeTags=activeTags.map(t=>t===old?val:t);
   renderCatList();renderFilters();render();
 }
 function addCat(){
@@ -1116,7 +1122,7 @@ function askDelCat(id){
       p.bizs.forEach(b=>b.tags=b.tags.filter(t=>t!==c.name));
       p.cats=(p.cats||[]).filter(t=>t!==c.name);
     });
-    if(activeTag===c.name)activeTag='全部';
+    activeTags=activeTags.filter(t=>t!==c.name);
     closeModal('confirmModal');renderCatList();renderFilters();render();flashUndo('类目 '+c.name);
   });
 }
@@ -1194,12 +1200,12 @@ function clearTrash(){trash=[];renderTrash()}
 // ---------- 渲染 ----------
 function filteredProfiles(){
   // 时间筛选按「开号日期」判断整个号码（与生成图片/导出表格一致）；类目/来源筛选保留命中的业务
-  const filteringByTag = activeTag!=='全部';
+  const filteringByTag = activeTags.length>0;
   const filteringByTime = timeRange && timeRange!=='all';
   return profiles.map(p=>{
     if(filteringByTime && !dateInRange(bizDate(p.openDate)))return null; // 开号日期不在范围内，整个号码不显示
     let bizs=p.bizs;
-    if(filteringByTag)bizs=bizs.filter(b=>b.tags.includes(activeTag));
+    if(filteringByTag)bizs=bizs.filter(b=>b.tags.some(t=>activeTags.includes(t)));
     if(sourceFilter)bizs=bizs.filter(b=>b.source===sourceFilter);
     if(keyword){ bizs=p.phone.includes(keyword)?bizs:[]; }
     return {phone:p.phone,bizs,all:p.bizs,openDate:p.openDate,cats:profileCats(p)};
@@ -1253,17 +1259,17 @@ function confirmMask(){
   if(fn)fn(v==='masked');
 }
 function scopeInfoBiz(){
+  const cat=activeTags.length?activeTags.join('、'):'全部类目';
   const parts=[timeRange==='month'?'本月':timeRange==='last30'?'近30天':timeRange==='custom'?(customFrom||customTo?((customFrom||'不限')+'~'+(customTo||'不限')):'自定义'):'全部时间',
-    activeTag==='全部'?'全部类目':activeTag];
+    cat];
   if(sourceFilter)parts.push(sourceFilter==='self'?'我垫付':'资金账户');
   if(keyword)parts.push('关键词「'+keyword+'」');
   const data=filteredProfiles(),bizs=data.reduce((s,p)=>s+p.bizs.length,0);
-  const cat=activeTag==='全部'?'全部类目':activeTag;
   return {text:'当前：'+parts.join(' · ')+' · 共 '+bizs+' 笔',short:parts.join(' · '),phones:data.length,bizs,cat};
 }
 function scopeInfoDaily(){
   const parts=[dTime==='month'?'本月':dTime==='last30'?'近30天':'全部时间',
-    dActiveCat==='全部'?'全部类目':dActiveCat];
+    dActiveCats.length?dActiveCats.join('、'):'全部类目'];
   if(dFilterType)parts.push(dFilterType==='out'?'支出':'收入');
   if(dKw)parts.push('关键词「'+dKw+'」');
   const n=dFiltered().length;
@@ -1275,14 +1281,14 @@ function renderStats(){
   const data=filteredProfiles();
   let biz=0,self=0,acct=0;
   data.forEach(p=>p.bizs.forEach(b=>{biz++;if(b.source==='self')self+=b.prepaid||0;if(b.source==='acct')acct+=b.prepaid||0}));
-  const filtering = activeTag!=='全部'||keyword||(timeRange&&timeRange!=='all')||sourceFilter;
+  const filtering = activeTags.length>0||keyword||(timeRange&&timeRange!=='all')||sourceFilter;
   document.getElementById('sPhone').textContent=filtering?data.length:profiles.length;
   document.getElementById('sBiz').textContent=biz;
   document.getElementById('sSelf').textContent=self;
   document.getElementById('sAcct').textContent=acct;
   document.getElementById('statSelf').classList.toggle('on',sourceFilter==='self');
   document.getElementById('statAcct').classList.toggle('on',sourceFilter==='acct');
-  document.getElementById('sharebar').classList.toggle('show',activeTag==='拉新送卡'&&!filtering);
+  document.getElementById('sharebar').classList.toggle('show',activeTags.length===1&&activeTags[0]==='拉新送卡'&&!filtering);
   // 统计区标出当前筛选范围（与长图标题同一套口径）
   const scopeLine=document.getElementById('scopeLine');
   if(scopeLine)scopeLine.textContent=scopeInfoBiz().text;
@@ -2008,12 +2014,12 @@ function doMakePosterImage(masked){
   x.fillStyle=brandBar;x.fillRect(0,0,W,10);
   let y=pad+10;
   const title='业务明细 · '+sc.cat;
-  x.fillStyle=ink;x.font='bold 40px '+font;
-  if(x.measureText(title).width>W-pad*2)x.font='bold 28px '+font;
+  x.fillStyle=ink;
+  for(let fs=40;fs>=22;fs-=2){x.font='bold '+fs+'px '+font;if(x.measureText(title).width<=W-pad*2)break}
   x.fillText(title,pad,y);y+=52;
   const scopeLine='统计范围：'+sc.short+' · 共 '+bizs+' 笔（含已撤单）';
-  x.fillStyle=sub;x.font='22px '+font;
-  if(x.measureText(scopeLine).width>W-pad*2)x.font='17px '+font;
+  x.fillStyle=sub;
+  for(let fs=22;fs>=14;fs-=1){x.font=fs+'px '+font;if(x.measureText(scopeLine).width<=W-pad*2)break}
   x.fillText(scopeLine,pad,y);y+=40;
   x.fillStyle=line;x.fillRect(pad,y,W-pad*2,2);y+=18;
   const boxW=(W-pad*2-20)/2,h=84;
@@ -2230,7 +2236,7 @@ const D_ICONS={餐饮:'🍚',交通:'🚕',购物:'🛍️',居家:'🏠',娱乐
 let dRecords=[];            // {id,type:'out'|'in',amount,cat,catKind,note,pay,date,createdAt}
 let dOutCats=[],dInCats=[];
 let dCatSeqOut=9,dCatSeqIn=6;
-let dActiveCat='全部',dTime='all',dKw='',dFilterType='';
+let dActiveCats=[],dTime='all',dKw='',dFilterType='';
 let dEditId=null,dFormType='out',dFormCat='',dColorCatId=null;
 let dUndoItem=null,dUndoTimer=null,dRecognized=[];
 
@@ -2311,7 +2317,7 @@ function dFiltered(){
   return dRecords.filter(r=>{
     if(dFilterType&&r.type!==dFilterType)return false;
     if(!dInTime(r.date))return false;
-    if(dActiveCat!=='全部'&&r.cat!==dActiveCat)return false;
+    if(dActiveCats.length&&!dActiveCats.includes(r.cat))return false;
     if(dKw){const s=(r.note||'')+' '+(r.cat||'')+' '+(r.pay||'');if(!s.toLowerCase().includes(dKw.toLowerCase()))return false}
     return true;
   }).slice().sort((a,b)=>{
@@ -2337,16 +2343,22 @@ function switchMode(mode){
 // ---------- 日常账筛选 ----------
 function dRenderFilters(){
   const f=document.getElementById('dFilters');
-  let html=`<div class="chip ${dActiveCat==='全部'?'on':''}" data-c="全部">全部</div>`;
+  let html=`<div class="chip ${dActiveCats.length===0?'on':''}" data-c="全部" title="清空类目选择">全部</div>`;
   dOutCats.concat(dInCats).forEach(c=>{
-    const on=dActiveCat===c.name,col=c.color;
+    const on=dActiveCats.includes(c.name),col=c.color;
     let st='';
     if(col)st=` style="background:${on?col:hex2rgba(col,.12)};color:${on?'#fff':col};border-color:${col}"`;
-    html+=`<div class="chip ${on?'on':''}"${st} data-c="${esc(c.name)}">${esc(c.name)}</div>`;
+    html+=`<div class="chip ${on?'on':''}"${st} data-c="${esc(c.name)}" title="可多选，再点一次取消">${esc(c.name)}</div>`;
   });
   html+=`<div class="chip manage" id="dManageChip">＋ 管理</div>`;
   f.innerHTML=html;
-  f.querySelectorAll('.chip[data-c]').forEach(c=>c.onclick=()=>{dActiveCat=c.dataset.c;dRenderFilters();dRender()});
+  f.querySelectorAll('.chip[data-c]').forEach(c=>c.onclick=()=>{
+    const t=c.dataset.c;
+    if(t==='全部')dActiveCats=[];
+    else if(dActiveCats.includes(t))dActiveCats=dActiveCats.filter(x=>x!==t);
+    else dActiveCats.push(t); // 多选：命中任一所选类目即显示
+    dRenderFilters();dRender();
+  });
   document.getElementById('dManageChip').onclick=dOpenCat;
 }
 function dRenderTimeChips(){
@@ -2544,7 +2556,7 @@ function dRenameCat(kind,id,val){
   if(cats.some(x=>x.name===val&&x.id!==id)){alert('类目名重复');dRenderCatList();return}
   const old=c.name;c.name=val;
   dRecords.forEach(r=>{if(r.catKind===kind&&r.cat===old)r.cat=val});
-  if(dActiveCat===old)dActiveCat=val;
+  dActiveCats=dActiveCats.map(t=>t===old?val:t);
   if(dFormCat===old)dFormCat=val;
   dSave();dRenderCatList();dRenderFilters();dRender();
 }
@@ -2562,7 +2574,7 @@ function dDelCat(kind,id){
   const cats=dCatsOf(kind),c=cats.find(x=>x.id===id);if(!c)return;
   showConfirm('删除类目「'+c.name+'」？','已有记录会保留，只去掉这个类目标签；删错可从备份恢复。',()=>{
     dCatsOf(kind).splice(0,cats.length,...cats.filter(x=>x.id!==id));
-    if(dActiveCat===c.name)dActiveCat='全部';
+    dActiveCats=dActiveCats.filter(t=>t!==c.name);
     closeModal('confirmModal');dSave();dRenderCatList();dRenderFilters();dRender();
   });
 }
@@ -2748,8 +2760,8 @@ function doDMakePosterImage(){
   let y=pad+10;
   x.fillStyle=ink;x.font='bold 40px '+font;x.fillText('日常版 · 收支明细',pad,y);y+=52;
   const scopeLine='统计范围：'+sc.short+' · 共 '+data.length+' 笔';
-  x.fillStyle=sub;x.font='22px '+font;
-  if(x.measureText(scopeLine).width>W-pad*2)x.font='17px '+font;
+  x.fillStyle=sub;
+  for(let fs=22;fs>=14;fs-=1){x.font=fs+'px '+font;if(x.measureText(scopeLine).width<=W-pad*2)break}
   x.fillText(scopeLine,pad,y);y+=40;
   x.fillStyle=line;x.fillRect(pad,y,W-pad*2,2);y+=18;
   const stats=[['支出',dMoney(out),'#e04545'],['收入',dMoney(inc),'#12a06a'],['结余',dMoney(inc-out),brand2]];
