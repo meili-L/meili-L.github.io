@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食域 · 饮食助手</title>
+<style>
+  :root{
+    --A1:#B3E5FC;--B1:#7588C6;--C2:#C5C7FF;
+    --head:var(--A1);--onHead:#3E4F5A;
+    --bg:#F5FBFE;--line:#E7F2F9;--tint:#EAF7FE;--tint2:#D2EEFC;
+    --deep:#656E83;--onDeep:#fff;--txt:#3E4F5A;--sub:#8A9AA6;--card:#fff;
+  }
+  body[data-theme="adv"]{--head:var(--B1);--onHead:#fff;--bg:#F7F8FC;--line:#EAECF4;--tint:#EEF0F9;--tint2:#D6DCEF;--deep:var(--B1)}
+  body[data-theme="four"]{--head:var(--C2);--onHead:#3E4F5A;--bg:#FAFAFE;--line:#EDEDF6;--tint:#F0F0FC;--tint2:#DEDEFA;--deep:#656E83}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--txt);line-height:1.65;padding-bottom:64px}
+  header{background:var(--head);color:var(--onHead);padding:20px 18px 24px}
+  header h1{margin:0;font-size:22px;letter-spacing:3px;font-weight:600}
+  header p{margin:5px 0 0;font-size:12px;opacity:.8}
+  .wrap{max-width:720px;margin:0 auto;padding:0 14px}
+  .tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:16px;
+    margin:-14px auto 16px;max-width:692px;overflow:hidden;position:relative;z-index:2}
+  .tab{flex:1;text-align:center;padding:11px 2px;font-size:14px;color:var(--sub);cursor:pointer}
+  .tab.on{color:var(--txt);font-weight:700;background:var(--tint)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+  .card h3{margin:0 0 10px;font-size:16px;font-weight:600}
+  label{display:block;font-size:13px;color:var(--sub);margin:14px 0 6px}
+  label:first-child{margin-top:0}
+  input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;
+    font-size:14px;font-family:inherit;background:var(--card);color:var(--txt)}
+  textarea{resize:vertical;min-height:60px}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .btn{display:inline-block;background:var(--deep);color:var(--onDeep);border:none;border-radius:10px;
+    padding:11px 16px;font-size:14px;cursor:pointer;font-weight:600}
+  .btn:active{transform:scale(.97)}
+  .btn.ghost{background:var(--tint);color:var(--txt)}
+  .btn.warn{background:var(--card);border:1px solid var(--line);color:var(--sub)}
+  .btn.sm{padding:7px 12px;font-size:12.5px;border-radius:8px}
+  .chip{display:inline-flex;align-items:center;padding:8px 13px;margin:0 7px 7px 0;border-radius:10px;
+    font-size:13px;background:var(--tint);color:var(--txt);cursor:pointer;border:1px solid transparent}
+  .chip.on{background:var(--deep);color:var(--onDeep);font-weight:600}
+  .seg{display:flex;background:var(--tint);border-radius:11px;padding:3px;gap:3px}
+  .seg div{flex:1;text-align:center;padding:8px 2px;font-size:13px;color:var(--txt);border-radius:9px;cursor:pointer}
+  .seg div.on{background:var(--card);font-weight:700;box-shadow:0 1px 2px rgba(62,79,90,.08)}
+  .profile-line{background:var(--tint);border-radius:11px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+  .profile-line .chip{margin:0 6px 0 0;padding:6px 11px;font-size:12.5px}
+  .sect{font-size:13px;font-weight:600;color:var(--txt);margin:14px 0 8px}
+  .muted{color:var(--sub);font-size:12.5px}
+  .empty{text-align:center;color:var(--sub);font-size:13px;padding:26px 0}
+  .flex-between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .addlink{font-size:13px;color:var(--deep);cursor:pointer;text-decoration:underline}
+  .del{color:var(--sub);font-size:12px;cursor:pointer}
+  .person{border:1px solid var(--line);border-radius:13px;padding:13px;margin-bottom:9px;cursor:pointer}
+  .person.on{border-color:var(--deep);background:var(--tint)}
+  .person b{font-size:15px}.person .meta{font-size:12.5px;color:var(--sub);margin-top:4px}
+  .meal{border:1px solid var(--line);border-left:4px solid var(--deep);border-radius:0 14px 14px 0;
+    padding:13px 14px;margin-bottom:10px}
+  .meal .t{font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px}
+  .meal .c{font-size:13px;color:var(--sub);margin-top:3px}
+  .mico{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+    border-radius:7px;background:var(--deep);color:var(--onDeep);font-size:12px;font-weight:700}
+  .acts{display:flex;gap:8px;margin-top:10px}
+  .dishbox{background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;font-size:13px}
+  .dishbox .hh{font-weight:600;margin-bottom:6px}
+  .dishbox .warn{color:var(--sub);margin-top:8px}
+  .stateLine{background:var(--tint);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+  .stateLine span{color:var(--deep);text-decoration:underline;cursor:pointer;margin-left:6px;font-size:12px}
+  .tip{background:var(--tint);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-top:10px}
+  .rate{display:flex;gap:8px}
+  .rate div{flex:1;text-align:center;padding:9px 0;border:1px solid var(--line);border-radius:9px;font-size:13px;cursor:pointer}
+  .rate div.on{background:var(--deep);color:var(--onDeep);border-color:var(--deep)}
+  .item{padding:10px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+  .item:last-child{border:none}
+  .hidden{display:none}
+  details{border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-top:12px;font-size:13px}
+  summary{cursor:pointer;color:var(--sub)}
+  .mask{position:fixed;inset:0;background:rgba(62,79,90,.34);z-index:50;display:flex;align-items:flex-end}
+  .sheet{background:var(--card);width:100%;max-width:720px;margin:0 auto;border-radius:20px 20px 0 0;
+    padding:18px 18px 26px;max-height:86vh;overflow:auto;box-shadow:0 -4px 24px rgba(62,79,90,.12)}
+  .sheet h3{margin:0 0 6px;font-size:17px}
+  .sheet .close{float:right;font-size:13px;color:var(--sub);cursor:pointer}
+  .sheet .sub{font-size:12.5px;color:var(--sub);margin-bottom:12px}
+  .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;
+    border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px}
+  .theme{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:13px;
+    padding:11px 12px;margin-bottom:8px;cursor:pointer}
+  .theme.on{border-color:var(--deep);background:var(--tint)}
+  .dots{display:flex;gap:4px}.dots i{width:22px;height:22px;border-radius:7px;display:block}
+  .theme .nm{flex:1;font-size:14px;font-weight:600}
+  .toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);background:var(--deep);
+    color:var(--onDeep);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:99;max-width:88%;text-align:center}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body data-theme="baby">
+
+<header><div class="wrap" style="padding:0">
+  <h1>食 域</h1>
+  <p>一餐一餐选 · 忌口一直避开 · 数据只存本机</p>
+</div></header>
+
+<div class="wrap">
+  <div class="tabs">
+    <div class="tab on" data-t="people">档案</div>
+    <div class="tab" data-t="menu">出菜</div>
+    <div class="tab" data-t="find">找菜</div>
+    <div class="tab" data-t="fb">反馈</div>
+  </div>
+
+  <!-- 档案 -->
+  <div id="p-people">
+    <div class="card">
+      <div class="flex-between"><h3 style="margin:0">我的档案</h3><span class="addlink" onclick="addPerson()">+ 新建档案</span></div>
+      <p class="muted" style="margin:8px 0 0">建了档案就是私人版：忌口一直自动避开，餐单和反馈也会留档。不建也能直接用（标准版）。</p>
+    </div>
+    <div id="personList"></div>
+    <div class="card hidden" id="personForm">
+      <h3 id="pfTitle">新增档案</h3>
+      <label>称呼</label><input id="fName" placeholder="如：阿凯">
+      <label>主要目标</label>
+      <select id="fGoal"><option value="energy">体力恢复 / 不犯困（默认）</option>
+        <option value="muscle">健身增肌</option><option value="fat">减脂控卡</option>
+        <option value="gut">肠胃调理</option><option value="keep">保持健康</option></select>
+      <label>常态忌口 / 过敏（选中就一直避开，可多选）</label>
+      <div id="fAllergies"></div>
+      <label>其他备注（选填）</label>
+      <textarea id="fNote" placeholder="如：少辣、肠胃偏弱。过敏和忌口请优先在上面勾选"></textarea>
+      <details><summary>更多资料（选填，不影响出菜）</summary>
+        <div class="row" style="margin-top:10px"><div><label>性别</label><select id="fSex"><option>男</option><option>女</option></select></div>
+          <div><label>年龄</label><input id="fAge" type="number" placeholder="28"></div></div>
+        <div class="row"><div><label>身高(cm)</label><input id="fH" type="number"></div>
+          <div><label>体重(kg)</label><input id="fW" type="number"></div></div>
+        <label>活动量</label><select id="fAct"><option value="1.2">久坐，几乎不动</option><option value="1.375">轻度，每周1-3次</option>
+          <option value="1.55">中等，每周3-5次</option><option value="1.725">高强度，每周6次以上</option></select>
+        <label>做饭 / 吃饭场景</label><select id="fScene"><option value="home">自己做饭多</option><option value="canteen">食堂为主</option>
+          <option value="takeout">外卖为主</option><option value="mix">都有</option></select>
+        <label>爱吃 / 想常吃</label><input id="fLike" placeholder="如：牛肉、鸡蛋、燕麦">
+      </details>
+      <div style="margin-top:14px;display:flex;gap:8px">
+        <button class="btn" style="flex:1" onclick="savePerson()">保存</button>
+        <button class="btn ghost" onclick="cancelPerson()">取消</button>
+        <button class="btn warn sm" id="delPerson" onclick="delPerson()" style="align-self:center">删除</button></div>
+    </div>
+  </div>
+
+  <!-- 出菜 -->
+  <div id="p-menu" class="hidden">
+    <div class="card">
+      <div id="profileLine"></div>
+      <h3>今天吃什么</h3>
+      <div class="sect">今天什么情况（可多选）</div>
+      <div id="stateChips"></div>
+      <button class="btn" style="width:100%;margin-top:6px" onclick="genMenu(true)">按今天的情况出菜</button>
+    </div>
+    <div id="menuBox"><div class="empty">点上面「按今天的情况出菜」生成这一餐</div></div>
+    <div class="tip">只是日常饮食参考，不是医嘱；持续不适请就医。档案里勾选的忌口会一直避开。</div>
+  </div>
+
+  <!-- 找菜 -->
+  <div id="p-find" class="hidden">
+    <div class="card">
+      <h3>手头有啥，能做什么</h3>
+      <input id="findInput" placeholder="输入食材名，如：西兰花、鸡蛋、小米" oninput="renderFind()">
+      <div class="sect">点一下快速加入</div>
+      <div id="quickFoods"></div>
+      <div style="margin-top:8px"><span class="addlink" onclick="toggleRecipeForm()">+ 收一道自己做的菜</span></div>
+    </div>
+    <div class="card hidden" id="recipeForm">
+      <h3>收一道菜</h3>
+      <label>菜名</label><input id="rName" placeholder="如：山药小米米糊">
+      <label>用了哪些食材（逗号分隔）</label><input id="rIng" placeholder="小米, 山药, 水">
+      <label>怎么做</label><textarea id="rHow" placeholder="写清楚步骤"></textarea>
+      <label>来源备注（选填）</label><input id="rSrc" placeholder="如：刷到的视频 / 自己琢磨的">
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn" style="flex:1" onclick="saveRecipe()">保存</button>
+        <button class="btn ghost" onclick="toggleRecipeForm()">取消</button></div>
+    </div>
+    <div id="findBox"></div>
+  </div>
+
+  <!-- 反馈 -->
+  <div id="p-fb" class="hidden">
+    <div class="card">
+      <h3>今天感觉怎么样</h3>
+      <div id="fbProfileLine" class="profile-line"></div>
+      <div class="sect">上午精神</div>
+      <div class="rate" data-k="am"><div data-v="good">精神好</div><div data-v="ok">一般</div><div data-v="bad">犯困</div></div>
+      <div class="sect">晚上肠胃</div>
+      <div class="rate" data-k="gut"><div data-v="good">舒服</div><div data-v="ok">一般</div><div data-v="bad">胀 / 不舒服</div></div>
+      <div style="margin-top:14px"><button class="btn" style="width:100%" onclick="saveFb()">保存今天的反馈</button></div>
+    </div>
+    <div class="card"><h3>最近记录</h3><div id="fbList"></div></div>
+  </div>
+</div>
+
+<div id="bar" style="position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:8px 0;z-index:10">
+  <div style="flex:1;text-align:center;font-size:13px;cursor:pointer" onclick="openBackup('export')">⬇ 导出</div>
+  <div style="flex:1;text-align:center;font-size:13px;cursor:pointer" onclick="openBackup('import')">⬆ 导入</div>
+  <div style="flex:1;text-align:center;font-size:13px;color:var(--sub);cursor:pointer" onclick="openSettings()">⚙ 设置</div>
+  <input id="imp" type="file" accept=".json" style="display:none" onchange="importData(event)">
+</div>
+<div id="modalRoot"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 存储：兼容旧版数据 ===== */
+const KEY='shiyu_v3';
+let DB=load();
+function load(){try{
+  let d=JSON.parse(localStorage.getItem(KEY));
+  if(!d){const old=localStorage.getItem('shiyu_v2')||localStorage.getItem('shiyu_v1');if(old)d=JSON.parse(old)}
+  d=d||{};d.people=d.people||[];d.menus=d.menus||{};d.fb=d.fb||[];d.recipes=d.recipes||[];d.customStates=d.customStates||[];
+  if(d.theme==='cream')d.theme='adv';if(d.theme==='mint')d.theme='four';
+  d.theme=['baby','adv','four'].includes(d.theme)?d.theme:'baby';
+  migrate(d);return d;
+}catch(e){return{people:[],menus:{},fb:[],recipes:[],customStates:[],theme:'baby'}}}
+function migrate(d){
+  Object.values(d.menus||{}).forEach(m=>{if(Array.isArray(m.states))m.states=m.states.map(k=>k==='hard'?'normal':k).filter(k=>k!=='gout')});
+  (d.fb||[]).forEach(f=>{if(Array.isArray(f.states))f.states=f.states.map(k=>k==='hard'?'normal':k).filter(k=>k!=='gout')});
+  (d.customStates||[]).forEach(s=>{if(s.bias&&!s.good)s.good=s.bias});
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(DB))}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2800)}
+function openSheet(title,sub,html){
+  document.getElementById('modalRoot').innerHTML=`<div class="mask" onclick="if(event.target===this)closeSheet()"><div class="sheet">
+    <span class="close" onclick="closeSheet()">关闭 ✕</span><h3>${esc(title)}</h3>
+    ${sub?`<div class="sub">${esc(sub)}</div>`:''}${html}</div></div>`;
+}
+function closeSheet(){document.getElementById('modalRoot').innerHTML=''}
+function askConfirm(msg,cb){window.__cf=cb;openSheet('确认一下','',`<div class="tip">${esc(msg)}</div>
+  <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" style="flex:1" onclick="closeSheet();window.__cf&&window.__cf()">确定</button>
+  <button class="btn ghost" onclick="closeSheet()">取消</button></div>`)}
+
+const THEMES=[{k:'baby',n:'淡婴儿蓝',hex:'#B3E5FC',dots:['#B3E5FC','#EAF7FE','#656E83']},
+ {k:'adv',n:'高级感蓝紫',hex:'#7588C6',dots:['#7588C6','#EEF0F9','#656E83']},
+ {k:'four',n:'淡紫',hex:'#C5C7FF',dots:['#C5C7FF','#F0F0FC','#656E83']}];
+function setTheme(k){DB.theme=k;save();document.body.dataset.theme=k;openSettings();toast('已换配色')}
+
+/* ===== 常态忌口 / 过敏：一直生效，出菜直接避开 ===== */
+const ALLERGY_TAGS=[
+ {k:'seafood',n:'海鲜',words:/生蚝|牡蛎|鲍鱼|扇贝|蛤蜊|花蛤|虾|蟹|三文鱼|鲅鱼|带鱼|鲈鱼|鱿鱼|海参|鱼|海鲜/},
+ {k:'shellfish',n:'贝类 / 虾蟹',words:/生蚝|牡蛎|鲍鱼|扇贝|蛤蜊|花蛤|虾|蟹|鱿鱼/},
+ {k:'fish',n:'鱼类',words:/三文鱼|鲅鱼|带鱼|鲈鱼|鱼/},
+ {k:'nut',n:'坚果 / 花生',words:/松子|核桃|巴旦木|坚果|花生/},
+ {k:'milk',n:'牛奶 / 乳制品',words:/牛奶|酸奶|奶酪|乳/},
+ {k:'egg',n:'鸡蛋',words:/鸡蛋|蒸蛋|蛋花|蛋白|蛋黄|煎蛋|水煮蛋/},
+ {k:'soy',n:'大豆 / 豆制品',words:/豆腐|豆浆|大豆|豆干/},
+ {k:'mango',n:'芒果',words:/芒果/},
+ {k:'alcohol',n:'酒精',words:/酒/},
+ {k:'purine',n:'高嘌呤 / 痛风',words:/生蚝|牡蛎|鲍鱼|扇贝|蛤蜊|花蛤|虾|鱿鱼|海参|内脏|浓肉汤|浓汤|沙丁鱼|凤尾鱼/}
+];
+function allergyKeysOf(p){
+  const keys=new Set(Array.isArray(p&&p.allergies)?p.allergies:[]);
+  const note=(p&&p.note)||''; // 兼容旧档案：从备注里认出常见忌口
+  if(/海鲜|鱼虾|生蚝|贝类/.test(note))keys.add('seafood');
+  if(/虾|蟹|贝|生蚝|扇贝|蛤蜊/.test(note))keys.add('shellfish');
+  if(/鱼/.test(note))keys.add('fish');
+  if(/坚果|花生|松子|核桃/.test(note))keys.add('nut');
+  if(/牛奶|乳制品|酸奶|乳糖|奶过敏/.test(note))keys.add('milk');
+  if(/鸡蛋|蛋类/.test(note))keys.add('egg');
+  if(/大豆|豆制品|豆腐|豆浆/.test(note))keys.add('soy');
+  if(/芒果/.test(note))keys.add('mango');
+  if(/痛风|尿酸|高嘌呤/.test(note))keys.add('purine');
+  return [...keys];
+}
+function isBlocked(text,p,extraKeys){
+  return allergyKeysOf(p).concat(extraKeys||[]).some(k=>{
+    const t=ALLERGY_TAGS.find(x=>x.k===k);return t&&t.words.test(text||'');
+  });
+}
+function renderAllergyChips(sel){
+  const box=document.getElementById('fAllergies');if(!box)return;
+  box.innerHTML=ALLERGY_TAGS.map(t=>`<span class="chip ${sel.includes(t.k)?'on':''}" data-k="${t.k}" onclick="this.classList.toggle('on')">${esc(t.n)}</span>`).join('');
+}
+function readAllergyChips(){return [...document.querySelectorAll('#fAllergies .chip.on')].map(x=>x.dataset.k)}
+
+/* ===== 今天的情况：常态 + 临时状态 ===== */
+const STATES=[
+ {k:'normal',n:'平常',desc:'没有特殊状态，按档案目标和常态忌口出菜。'},
+ {k:'tired',n:'劳累后恢复',desc:'优先补碳水、优质蛋白和水分，蒸煮、温软的更好吸收。'},
+ {k:'cold',n:'感冒咳嗽',desc:'温热清淡、软烂好吞咽；瘦肉、鸡蛋、豆制品、蔬果都能吃。'},
+ {k:'drink',n:'酒后胃不适',desc:'温软流质、少量多餐、多补水；粗粮细做更好消化。'},
+ {k:'heat',n:'上火',desc:'偏蒸煮、清淡蔬果；辛辣油炸和温燥坚果少吃。'}
+];
+function allStates(){return STATES.concat(DB.customStates)}
+function stateByKey(k){return allStates().find(s=>s.k===k)}
+let selStates=['normal'];
+function renderStateChips(){
+  document.getElementById('stateChips').innerHTML=allStates().map(s=>{
+    const on=selStates.includes(s.k);
+    return `<span class="chip ${on?'on':''}" onclick="toggleState('${s.k}')">${esc(s.n)}</span>`;
+  }).join('')+'<span class="chip" onclick="openStateManager()">+ 自定义情况</span>';
+}
+function toggleState(k){
+  if(k==='normal')selStates=selStates.includes('normal')?[]:['normal'];
+  else{selStates=selStates.filter(x=>x!=='normal');
+    const i=selStates.indexOf(k);if(i>=0)selStates.splice(i,1);else selStates.push(k)}
+  renderStateChips();
+}
+function openStateManager(){
+  const list=DB.customStates.length?DB.customStates.map(s=>`<div class="mrow"><div style="flex:1">
+    <b>${esc(s.n)}</b><div class="muted">${esc((s.good||'').slice(0,40))}</div></div>
+    <span class="addlink" onclick="openStateForm('${s.k}')">改</span>
+    <span class="del" onclick="delCustomState('${s.k}')">删</span></div>`).join('')
+    :'<div class="empty">还没有自定义情况</div>';
+  openSheet('自定义情况','自己加的情况会显示在出菜页，只作提醒，不参与自动排菜。',
+    list+'<button class="btn" style="width:100%;margin-top:10px" onclick="openStateForm(\'\')">+ 新增情况</button>');
+}
+function openStateForm(k){
+  const s=k?DB.customStates.find(x=>x.k===k):null;
+  window.__editState=k||'';
+  openSheet(s?'修改情况':'新增情况','',`
+    <label>叫什么</label><input id="csName" placeholder="如：熬夜后、换季干燥" value="${esc(s?s.n:'')}">
+    <label>这种情况怎么吃（一句话）</label>
+    <textarea id="csGood" placeholder="如：偏温软、多补水，辛辣油炸少吃">${esc(s?s.good:'')}</textarea>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn" style="flex:1" onclick="saveCustomState()">保存</button>
+      <button class="btn ghost" onclick="openStateManager()">返回</button></div>`);
+}
+function saveCustomState(){
+  const n=document.getElementById('csName').value.trim();if(!n){toast('先填个名称');return}
+  const good=document.getElementById('csGood').value.trim()||'自己加的情况，仅供参考。';
+  const k=window.__editState;
+  if(k){const s=DB.customStates.find(x=>x.k===k);if(s){s.n=n;s.good=good}}
+  else DB.customStates.push({k:'cs'+Date.now(),n,good});
+  save();renderStateChips();openStateManager();toast(k?'已更新':'已添加');
+}
+function delCustomState(k){
+  askConfirm('删掉这个自定义情况？',()=>{
+    DB.customStates=DB.customStates.filter(x=>x.k!==k);
+    selStates=selStates.filter(x=>x!==k);
+    save();renderStateChips();openStateManager();toast('已删除');
+  });
+}
+
+/* ===== 菜品数据（沿用原版） ===== */
+const LIB=[
+{n:'二米饭',cat:'主食',tags:['二米饭'],evi:'C',src:'指南2022',tool:'电饭煲',tech:'焖煮',bias:[],avoid:[],
+ fit:'体力恢复 / 保持',
+ nutri:'精米+粗粮混搭，升糖比白米慢，B族与膳食纤维更高，久坐下午不困。全谷物杂豆 50–150g/天为指南口径（A）。',
+ how:'【二米到底是哪二米】默认＝大米(粳米)＋糙米，比例 2:1（想更粗可 1:1）；也可换大米＋小米/黑米/藜麦/燕麦米。糙米提前泡1–2小时，水量比纯白米多约1.2倍，杂粮饭模式，煮好焖10分钟。一次多煮分装冷冻。',
+ warn:'配比与泡米时间属操作经验（C）；肠胃敏感期把糙米降到1:3或换小米。'},
+{n:'糙米饭 / 杂粮饭',cat:'主食',tags:['糙米饭','杂粮饭'],evi:'A',src:'指南2022',tool:'电饭煲',tech:'焖煮',bias:[],avoid:['酒后胃不适'],
+ fit:'体力恢复 / 保持',
+ nutri:'低GI慢碳，镁和B族多，扛饿稳血糖；颗粒越完整升糖越慢。',
+ how:'糙米:白米＝1:2 起步，泡1小时，水高出米约1指，杂粮饭模式，焖10分钟。',
+ warn:'突然全换糙米可能胀气；大黄米GI=111、糯小米108、黑糯玉米106，粗粮≠低GI（B，中国网食品）。'},
+{n:'燕麦牛奶碗',cat:'主食',tags:['燕麦牛奶','燕麦+脱脂奶','燕麦+牛奶','无糖酸奶+燕麦'],evi:'A',src:'指南2022',tool:'微波炉',tech:'冲煮',bias:['劳累后恢复'],avoid:[],
+ fit:'体力恢复 / 久坐',
+ nutri:'β-葡聚糖慢碳＋乳蛋白；早餐有蛋白+慢碳，上午不飘。指南建议奶相当于每天 300ml 以上液态奶。',
+ how:'即食燕麦40g＋牛奶250ml，微波90秒或小火煮3分钟；撒几颗松子/蓝莓。别买高糖麦片。',
+ warn:'乳糖不耐换无乳糖奶或豆浆；控卡用脱脂奶。'},
+{n:'小米粥 / 米糊',cat:'主食',tags:['小米粥','山药小米粥','小米饭','南瓜粥','米糊'],evi:'B',src:'中国食品安全网',tool:'豆浆机/破壁机',tech:'打糊',bias:['酒后胃不适','感冒咳嗽','劳累后恢复'],avoid:['日常久坐'],
+ fit:'恢复期 / 肠胃不适',
+ nutri:'温和好消化，B族足。⚠ 关键：粉碎+糊化让 GI 明显升高——粗粮细做可从低GI变高GI、红豆GI 23→打粉72–75、纯大米糊可达90以上；日常久坐不宜作常规主食，恢复期要快吸收碳水时反而合理（A/B，运动营养共识）。',
+ how:'整粒小米:水≈1:8，水开下米小火20分钟出米油；山药小米粥加山药块同煮。用豆浆机就整粒杂粮+豆类+坚果粉打糊，每次150–200ml，加豆类/燕麦/坚果粉可延缓胃排空；替换当餐主食而非叠加。',
+ warn:'合并感染/应激或血糖波动明显时暂停并咨询专业人员；单喝糊升糖快，配蛋/蛋白更稳。'},
+{n:'蒸红薯 / 玉米',cat:'主食',tags:['蒸红薯','红薯','玉米'],evi:'A',src:'指南2022',tool:'蒸锅',tech:'清蒸',bias:[],avoid:[],
+ fit:'体力恢复 / 久坐',
+ nutri:'薯类 50–100g/天为指南口径；慢碳＋膳食纤维，晚餐轻负担。',
+ how:'红薯切块蒸15–20分钟；玉米带两层皮蒸10分钟。一根玉米或一拳红薯＝一餐主食。',
+ warn:'别油炸、别刷糖；胃胀气时减量。'},
+{n:'全麦面包 / 三明治',cat:'主食',tags:['全麦面包','全麦三明治','白馒头'],evi:'C',src:'',tool:'不粘锅',tech:'少油煎炒',bias:[],avoid:[],
+ fit:'体力恢复',nutri:'看配料表第一位是「全麦粉」才算数。',
+ how:'挑每片膳食纤维≥3g、糖≤3g 的；夹煎蛋+鸡胸+生菜，或少抹花生酱。',
+ warn:'很多「全麦」是小麦粉+焦糖色，别被颜色骗。'},
+{n:'番茄牛腩（瘦）',cat:'肉蛋',tags:['番茄牛腩','牛腩'],evi:'A',src:'指南2022',tool:'汤锅',tech:'焖炖',bias:['劳累后恢复'],avoid:['感冒咳嗽'],
+ fit:'体力恢复',
+ nutri:'血红素铁＋优质蛋白＋番茄维C促进铁吸收，并入每周畜禽肉 300–500g 总量核算。',
+ how:'牛腱/牛腿瘦块300g冷水下锅焯净；番茄2个去皮炒出沙，加热水没过，小火炖60–90分钟（高压锅25分钟），少盐少油。一次炖一锅分三天。',
+ warn:'肥牛卷/牛油火锅脂肪高，不算这道。红肉铁吸收率高；茶、咖啡、巧克力会干扰铁吸收（B，朝阳医院刘爱军）。'},
+{n:'青椒牛肉 / 瘦牛肉片',cat:'肉蛋',tags:['青椒牛肉','瘦牛肉','牛肉片','香煎牛'],evi:'B',src:'中大医院王尧2',tool:'不粘锅',tech:'少油煎炒',bias:['体力恢复'],avoid:['上火'],
+ fit:'体力恢复',
+ nutri:'铁、锌、蛋白、B族一次齐。⚠ 缺铁时线粒体呼吸链酶活性下降、可有乏力耐力下降，纠正缺铁后恢复；非缺铁者多吃不额外提体力。',
+ how:'牛里脊逆纹切薄片，生抽+少许淀粉抓10分钟；大火少油快炒40秒盛出，再炒彩椒/青椒断生，回锅合炒20秒。',
+ warn:'营养充足者额外补铁锌无额外提升；持续疲劳 >2周要排查睡眠、压力、甲状腺、活动不足，亚健康与微量元素是关联而非等同（B，省中医院武建海）。'},
+{n:'香煎鸡胸',cat:'肉蛋',tags:['香煎鸡胸','鸡胸','凉拌鸡丝','煎鸡'],evi:'A',src:'运动营养共识',tool:'不粘锅',tech:'少油煎炒',bias:['劳累后恢复'],avoid:['上火'],
+ fit:'体力恢复',
+ nutri:'高蛋白低脂；IOC 建议运动后 20–25g 优质蛋白，超出不增加合成、会被氧化。',
+ how:'横切薄片，盐+黑胡椒+少许橄榄油腌15分钟；不粘锅中火每面2–3分钟，盖盖焖2分钟；凉拌鸡丝就煮熟撕丝拌黄瓜。',
+ warn:'别炸、别裹粉；每餐蛋白 20–30g 即可（ACSM免疫恢复）。'},
+{n:'水煮蛋 / 蒸蛋',cat:'肉蛋',tags:['水煮蛋','鸡蛋','蒸蛋','煎蛋','蛋白'],evi:'B',src:'中日医院张永明',tool:'蒸锅',tech:'清蒸',bias:['感冒咳嗽','劳累后恢复'],avoid:[],
+ fit:'全状态通用',
+ nutri:'最便宜的完整蛋白＋卵磷脂＋B族；感冒期无须忌蛋，蒸蛋/蛋花汤易吞咽，除非过敏无需禁忌。',
+ how:'水煮蛋冷水下锅，水开后6–7分钟捞冷水；蒸蛋＝蛋液:温水 1:1.5 过筛，盖保鲜膜中小火10分钟。',
+ warn:'每天1个全蛋很稳；别只吃蛋白丢蛋黄。指南：每周蛋类 300–350g。'},
+{n:'生蚝（牡蛎）',cat:'海鲜',tags:['生蚝','牡蛎','蒜蓉生蚝'],evi:'B',src:'深圳食药安办',tool:'蒸锅',tech:'清蒸',bias:['体力恢复'],avoid:['上火'],
+ fit:'体力恢复 / 保持',
+ nutri:'锌密度极高（71.2mg/100g；牛里脊4.73、猪肝3.68）。成年男推荐12mg/天、可耐受最高40mg/天，一个生蚝肉约50g 就近乎够一天，建议每次1–2个、偶尔一顿无妨。⚠ 营养充足者额外补锌无额外提升（B，中大医院王尧2）。',
+ how:'【蒜蓉蒸生蚝】壳刷净，上汽后至少蒸8分钟（中心96.1℃）、10分钟达99.9℃；蒜末少油炒香加一点点生抽，铺回再蒸1分钟。也可做生蚝瘦肉汤：水开下姜丝+瘦肉片+生蚝肉，3分钟关火。清蒸蛋白营养品质最优、锌损失仅约6.43%（油炸14.68%）。',
+ warn:'⚠ 嘌呤 282mg/100g（高嘌呤），但各来源 90–282mg/100g 不等 → X 冲突，一律按高嘌呤处理；急性期严格禁食、缓解期≤50g/次且每周1–2次、配大量饮水。不建议生吃（诺如、副溶血性弧菌、寄生虫）。钠270mg/100g，控钠者当天减盐。低嘌呤替代：三文鱼/鳕鱼约25mg、豆腐约13mg、鸡蛋约3.7mg。'},
+{n:'鲍鱼',cat:'海鲜',tags:['鲍鱼'],evi:'C',src:'',tool:'蒸锅',tech:'清蒸',bias:['体力恢复'],avoid:['过敏 / 痛风急性期'],
+ fit:'体力恢复 / 恢复期',
+ nutri:'高蛋白、低脂肪，含牛磺酸、锌、硒。',
+ how:'【简易葱油鲍鱼】鲜鲍刷净去内脏，表面改十字花刀；水开加姜片蒸6–8分钟；淋少许蒸鱼豉油+热葱油。或切薄片与鸡胸/青菜快炒，别久煮否则橡皮。干鲍需泡发24h+。',
+ warn:'嘌呤中等偏高，痛风急性期避开；钠高的罐头鲍汁少喝。'},
+{n:'扇贝 / 蛤蜊',cat:'海鲜',tags:['扇贝','蛤蜊','花蛤'],evi:'C',src:'',tool:'蒸锅',tech:'清蒸',bias:[],avoid:['过敏 / 痛风急性期'],
+ fit:'体力恢复',
+ nutri:'高蛋白低脂，锌、镁、B12 不错，鲜味足能少放盐。',
+ how:'【蒜蓉粉丝扇贝】泡软粉丝铺底，扇贝蒸5分钟，淋少油蒜蓉+少许生抽再蒸1分钟。蛤蜊吐沙2小时，姜葱水煮到开口即关火，汤别喝。',
+ warn:'贝类嘌呤偏高，痛风/高尿酸限量；务必全熟，死贝丢掉。'},
+{n:'虾（白灼 / 清蒸）',cat:'海鲜',tags:['白灼虾','清蒸虾','虾仁','虾'],evi:'C',src:'',tool:'汤锅',tech:'煮/白灼',bias:['体力恢复'],avoid:['过敏 / 痛风急性期'],
+ fit:'体力恢复',
+ nutri:'低脂高蛋白，含虾青素、硒。',
+ how:'水开加姜片葱段，虾下锅2–3分钟变红卷曲即捞；蘸汁只放少许生抽+姜末。虾仁可配豆腐/西兰花快炒。',
+ warn:'海鲜过敏禁用；胆固醇偏高者适量；别油炸。'},
+{n:'三文鱼 / 鲅鱼 / 带鱼',cat:'海鲜',tags:['三文鱼','鲅鱼','带鱼','清蒸鱼','烤鱼','清蒸鲈'],evi:'A',src:'指南2022',tool:'蒸锅',tech:'清蒸',bias:['体力恢复'],avoid:[],
+ fit:'体力恢复 / 保持',
+ nutri:'Omega-3 好脂肪＋优质蛋白；指南建议每周最好吃鱼2次或 300–500g。三文鱼约25mg/100g 嘌呤，属痛风缓解期较优替代。',
+ how:'清蒸：鱼身铺姜片，水开后8–10分钟，倒掉腥水，淋少许蒸鱼豉油+热油。香煎三文鱼：吸干、撒盐黑胡椒，不粘锅每面2–3分钟。带鱼别裹厚面炸。',
+ warn:'痛风选三文鱼适量、避开沙丁鱼凤尾鱼；生食需刺身级，日常不推荐。'},
+{n:'鱿鱼 / 海参',cat:'海鲜',tags:['鱿鱼','海参'],evi:'C',src:'',tool:'不粘锅',tech:'少油煎炒',bias:[],avoid:['过敏 / 痛风急性期'],
+ fit:'保持',nutri:'高蛋白低脂，海参胶原多几乎无脂；鱿鱼胆固醇偏高。',
+ how:'鱿鱼切圈焯20秒，与彩椒/洋葱大火快炒1分钟；泡发好的海参切条入豆腐汤或小米粥最后5分钟下锅。',
+ warn:'鱿鱼胆固醇偏高，血脂异常者少量；海参别重油红烧。'},
+{n:'西兰花 / 彩椒 / 菠菜',cat:'蔬菜',tags:['西兰花','彩椒','菠菜','青菜','时蔬','芦笋','胡萝卜'],evi:'B',src:'朝阳医院刘爱军',tool:'不粘锅',tech:'少油煎炒',bias:['感冒咳嗽','上火','体力恢复'],avoid:[],
+ fit:'全状态通用',
+ nutri:'维C、叶酸、膳食纤维；维C 促进铁吸收（不写倍数）；红肉、肝、血豆腐的铁吸收率高，蛋奶、木耳、菠菜较低。',
+ how:'西兰花盐水泡5分钟后沸水焯90秒，蒜末少油快炒；彩椒生吃或快炒保维C；菠菜先焯30秒去草酸。',
+ warn:'别久煮勾芡；外卖「上汤」类钠高。'},
+{n:'豆腐 / 无糖豆浆',cat:'蔬菜',tags:['豆腐','豆浆','无糖豆浆','煎豆腐','豆腐汤'],evi:'A',src:'指南2022',tool:'汤锅',tech:'煮/白灼',bias:['感冒咳嗽','上火'],avoid:[],
+ fit:'保持 / 恢复期',
+ nutri:'植物蛋白＋钙；指南建议经常吃大豆制品。豆腐约13mg/100g 嘌呤，是海鲜的低嘌呤替代。',
+ how:'嫩豆腐做汤（虾仁/番茄同煮5分钟），老豆腐少油两面煎黄；豆浆选无糖、配料只有大豆和水。',
+ warn:'容易胀气的人少量；痛风急性期别大量喝浓豆浆。'},
+{n:'原味松子 / 核桃 / 巴旦木',cat:'坚果水果',tags:['松子','核桃','巴旦木','坚果'],evi:'C',src:'',tool:'',tech:'',bias:[],avoid:['上火'],
+ fit:'久坐 / 体力恢复',
+ nutri:'松子含锌、镁和维E（松子锌具体成分表数值待核验 → X）；好脂肪慢释放，顶下午的饿。补锌主力仍是生蚝/牛肉（有数值支持）。',
+ how:'买原味、不盐焗不糖衣；一天一小把20g封顶；混酸奶/燕麦/蓝莓，或单吃当15:00加餐。',
+ warn:'20g 就快120大卡，抓一把接一把必胖还犯困；「上火降权」为经验软权重（C）。'},
+{n:'香蕉 / 橙子 / 猕猴桃 / 蓝莓',cat:'坚果水果',tags:['香蕉','橙子','猕猴桃','蓝莓','苹果'],evi:'B',src:'朝阳医院刘爱军',tool:'',tech:'',bias:['感冒咳嗽','上火','体力恢复'],avoid:[],
+ fit:'全状态通用',
+ nutri:'香蕉补钾防手软；橙子猕猴桃维C促进铁吸收；蓝莓抗氧化。',
+ how:'香蕉上午加餐一根；橙子猕猴桃配牛肉餐同吃；蓝莓一把拌无糖酸奶。整果优于果汁。',
+ warn:'血糖偏高者控制单次量，别榨汁。'},
+{n:'无糖酸奶 / 牛奶',cat:'坚果水果',tags:['无糖酸奶','酸奶','牛奶','温牛奶','脱脂奶'],evi:'A',src:'指南2022',tool:'',tech:'',bias:['感冒咳嗽','体力恢复'],avoid:[],
+ fit:'全状态通用',
+ nutri:'蛋白＋钙＋（酸奶）益生菌；IOC 推荐的运动后形式是调味低脂牛奶。感冒期可适量喝酸奶，现有证据未证实乳制品直接增加痰量（X）。',
+ how:'看配料表：生牛乳第一位、碳水≤6g/100g 才算无糖；150g 酸奶+几颗松子＝下午抗崩加餐。',
+ warn:'乳糖不耐换无乳糖奶/酸奶；风味酸奶含糖接近饮料。'}
+];
+
+const POOL={
+ breakfast:{energy:[['燕麦牛奶+水煮蛋+香蕉','慢碳+蛋白+钾，扛到中午'],['全麦面包+煎蛋+牛奶','稳血糖'],['红薯+鸡蛋+无糖豆浆','慢碳扛饿']],
+  muscle:[['燕麦牛奶+2个鸡蛋+香蕉','加量'],['全麦三明治（鸡胸蛋）+牛奶','高蛋白'],['小米粥+3个蛋白+1全蛋','加量']],
+  fat:[['燕麦+脱脂奶+1个蛋白','低卡'],['全麦面包+水煮蛋+黑咖','少油'],['无糖酸奶+燕麦+蓝莓','清爽']],
+  gut:[['小米粥+蒸蛋','温和养胃'],['山药小米粥+软烂青菜','少刺激'],['白馒头+温牛奶+蒸蛋','好消化']],
+  keep:[['燕麦牛奶+鸡蛋+苹果','均衡'],['全麦面包+鸡蛋+牛奶','经典'],['红薯+无糖酸奶+几颗松子','轻食']]},
+ lunch:{energy:[['二米饭+番茄牛腩(瘦)+清炒西兰花+橙子','铁+维C促吸收'],
+   ['二米饭+青椒牛肉+菠菜+猕猴桃','补铁扛饿'],['糙米饭+蒜蓉生蚝(蒸)+彩椒+西兰花','锌密度高，建议每次1–2个'],
+   ['糙米饭+清蒸鱼+彩椒+橙子','好脂肪+铁'],['二米饭+白灼虾+菠菜','低脂高蛋白换口味'],
+   ['山药小米米糊+蒸蛋+青菜','恢复期快吸收碳水']],
+  muscle:[['糙米饭+香煎鸡胸+西兰花','高蛋白'],['二米饭+瘦牛肉+芦笋+蛋','加量'],['米饭+葱油鲍鱼+时蔬+红薯','高蛋白低脂'],['二米饭+白灼虾+彩椒','虾青素+蛋白']],
+  fat:[['杂粮饭+鸡胸沙拉(少油)+西兰花','控卡'],['二米饭+清蒸虾+大份青菜','低脂'],['半拳糙米+煎豆腐+菠菜','素食'],['杂粮饭+白灼虾仁+西兰花','低卡海鲜']],
+  gut:[['软米饭+清蒸鱼+南瓜泥','温和'],['小米饭+瘦肉末豆腐+胡萝卜','好消化'],['面条(不喝汤)+蒸蛋+青菜','少油']],
+  keep:[['二米饭+瘦牛肉+西兰花+橙子','均衡'],['糙米饭+鸡胸+彩椒+猕猴桃','均衡'],['糙米饭+清蒸鱼+菠菜','均衡'],['二米饭+蒜蓉扇贝+时蔬','鲜味足少放盐']]},
+ dinner:{energy:[['蒸红薯+豆腐虾仁汤+清炒时蔬','七分饱好睡'],['玉米+清蒸鱼+炒青菜','轻负担'],
+   ['杂粮饭(小份)+番茄蛋+菠菜','不撑'],['蒸红薯+葱油鲍鱼+青菜','轻负担'],['小米米糊+蒸蛋+青菜','恢复期温软']],
+  muscle:[['红薯+鸡胸+大份蔬菜','睡前蛋白'],['玉米+瘦牛肉+西兰花','加量'],['糙米饭(小份)+清蒸鱼+芦笋','训练后'],['红薯+白灼虾+彩椒','低脂蛋白']],
+  fat:[['凉拌鸡丝+大份蔬菜+半根玉米','低卡'],['蒸蛋+青菜+小份红薯','控卡'],['豆腐汤+西兰花+虾仁','低脂'],['清蒸虾+大份青菜+半根玉米','低卡海鲜']],
+  gut:[['山药小米粥+蒸蛋','养胃'],['软面条+青菜(不喝汤)','好消化'],['南瓜粥+豆腐','温和']],
+  keep:[['红薯+清蒸鱼+青菜','均衡'],['玉米+鸡胸+时蔬','均衡'],['杂粮饭(小份)+豆腐+菠菜','均衡'],['红薯+白灼虾+西兰花','轻海鲜']]},
+ snack:{energy:[['原味松子20g+无糖酸奶','锌镁好脂肪'],['核桃+蓝莓','抗氧化'],['巴旦木+牛奶','饱腹']],
+  muscle:[['无糖酸奶+香蕉','训练前'],['水煮蛋+坚果','补蛋白'],['牛奶+燕麦','训练后']],
+  fat:[['原味坚果15g+无糖酸奶','控量'],['黄瓜+鸡蛋清','低卡'],['小份蓝莓+核桃','轻']],
+  gut:[['温牛奶','温和'],['蒸苹果','养胃'],['山药泥小份','好消化']],
+  keep:[['松子核桃一小把','日常'],['无糖酸奶+水果','均衡'],['坚果+苹果','轻食']]}};
+const SLOTKEY={b:'breakfast',l:'lunch',d:'dinner',s:'snack'};
+const DAY=[['b','早餐'],['l','午餐'],['d','晚餐'],['s','加餐']];
+const GOAL_NAME={energy:'体力恢复',muscle:'增肌',fat:'减脂',gut:'肠胃调理',keep:'保持健康'};
+function findLib(text){const hits=[];LIB.forEach(it=>{it.tags.forEach(tg=>{if(text.includes(tg)&&!hits.some(h=>h.n===it.n))hits.push(it)})});return hits}
+
+/* ===== 档案：不建档＝标准版，建档＝私人版 ===== */
+let editId=null;
+let activeProfileId=null;
+const STD_KEY='std';
+const STD_PERSON={id:STD_KEY,name:'标准版',goal:'energy',allergies:[],note:''};
+function activeKey(){return DB.people.length?(DB.people.some(p=>p.id===activeProfileId)?activeProfileId:DB.people[0].id):STD_KEY}
+function currentPerson(){return DB.people.find(p=>p.id===activeKey())||null}
+function menuPerson(){return currentPerson()||STD_PERSON}
+function curMenu(){return (DB.menus||{})[activeKey()]||null}
+function defaultSlot(){const h=new Date().getHours();return h<10?'b':h<15?'l':h<18?'s':'d'}
+let menuMode='one',curSlot=defaultSlot();
+function allergyNames(p){return allergyKeysOf(p).map(k=>(ALLERGY_TAGS.find(x=>x.k===k)||{}).n).filter(Boolean)}
+function renderProfileLine(){
+  const el=document.getElementById('profileLine');if(!el)return;
+  const p=currentPerson();
+  if(!p){
+    el.innerHTML=`<div class="profile-line"><b>标准版</b> · 不建档也能直接出菜。<span class="addlink" onclick="showTab('people');addPerson()">新建档案</span></div>`;
+    return;
+  }
+  const al=allergyNames(p);
+  const sw=DB.people.length>1?`<div style="margin-top:8px">${DB.people.map(x=>`<span class="chip ${x.id===p.id?'on':''}" onclick="switchProfile('${x.id}')">${esc(x.name)}</span>`).join('')}</div>`:'';
+  el.innerHTML=`<div class="profile-line"><div class="flex-between"><div><b>私人版 · ${esc(p.name)}</b>
+    <div class="muted">${GOAL_NAME[p.goal]||'体力恢复'} · ${al.length?'一直避开：'+esc(al.join('、')):'没设忌口'}</div></div>
+    <span class="addlink" onclick="showTab('people')">管理档案</span></div>${sw}</div>`;
+}
+function renderFbProfileLine(){
+  const el=document.getElementById('fbProfileLine');if(!el)return;
+  const p=currentPerson();
+  if(!p){
+    el.innerHTML=`<b>标准版</b> · 不建档也能记今天感受，建档后可按名字留档。<span class="addlink" onclick="showTab('people');addPerson()">新建档案</span>`;
+    return;
+  }
+  const sw=DB.people.length>1?`<div style="margin-top:8px">${DB.people.map(x=>`<span class="chip ${x.id===p.id?'on':''}" onclick="switchProfile('${x.id}');renderFbForm()">${esc(x.name)}</span>`).join('')}</div>`:'';
+  el.innerHTML=`<b>私人版 · ${esc(p.name)}</b>${sw}`;
+}
+function switchProfile(id){activeProfileId=id;renderProfileLine();renderFbProfileLine();renderMenu();renderFind()}
+function renderPeople(){
+  const box=document.getElementById('personList');
+  if(!DB.people.length){box.innerHTML='<div class="empty">还没有档案，点「+ 新建档案」建一个；不建也能直接用（标准版）</div>';return}
+  box.innerHTML=DB.people.map(p=>{
+    const al=allergyNames(p);
+    return `<div class="person ${editId===p.id?'on':''}" onclick="editPerson('${p.id}')">
+      <div class="flex-between"><b>${esc(p.name)}</b><span class="muted">${GOAL_NAME[p.goal]||'体力恢复'}</span></div>
+      <div class="meta">${al.length?'⚠ 一直避开：'+esc(al.join('、')):'没设忌口'}${p.note?' · '+esc(p.note):''}</div></div>`;
+  }).join('');
+}
+function addPerson(){
+  editId='new';document.getElementById('pfTitle').textContent='新增档案';
+  ['fName','fAge','fH','fW','fNote','fLike'].forEach(i=>document.getElementById(i).value='');
+  fSex.value='男';fGoal.value='energy';fAct.value='1.2';fScene.value='home';
+  renderAllergyChips([]);
+  document.getElementById('delPerson').classList.add('hidden');
+  document.getElementById('personForm').classList.remove('hidden');renderPeople();
+}
+function editPerson(id){
+  const p=DB.people.find(x=>x.id===id);if(!p)return;editId=id;
+  document.getElementById('pfTitle').textContent='编辑 · '+p.name;
+  fName.value=p.name;fSex.value=p.sex||'男';fAge.value=p.age||'';fH.value=p.h||'';fW.value=p.w||'';
+  fGoal.value=p.goal||'energy';fAct.value=p.act||'1.2';fScene.value=p.scene||'home';
+  fNote.value=p.note||'';fLike.value=p.like||'';
+  renderAllergyChips(allergyKeysOf(p).filter(k=>ALLERGY_TAGS.some(t=>t.k===k)));
+  document.getElementById('delPerson').classList.remove('hidden');
+  document.getElementById('personForm').classList.remove('hidden');renderPeople();
+}
+function cancelPerson(){editId=null;document.getElementById('personForm').classList.add('hidden');renderPeople()}
+function savePerson(){
+  const name=fName.value.trim();if(!name){toast('先填个称呼');return}
+  const data={id:editId==='new'?('p'+Date.now()):editId,name,sex:fSex.value,age:fAge.value,h:fH.value,w:fW.value,
+    goal:fGoal.value,act:fAct.value,scene:fScene.value,note:fNote.value.trim(),like:fLike.value.trim(),
+    allergies:readAllergyChips()};
+  if(editId==='new')DB.people.push(data);
+  else{const i=DB.people.findIndex(x=>x.id===editId);if(i>=0)DB.people[i]=data}
+  activeProfileId=data.id;
+  save();toast('已保存');cancelPerson();renderMenuSelectors();renderFbForm();renderFind();
+}
+function delPerson(){
+  if(!editId||editId==='new')return;
+  askConfirm('删除这份档案和它的餐单？',()=>{
+    DB.people=DB.people.filter(x=>x.id!==editId);delete DB.menus[editId];
+    save();toast('已删除');cancelPerson();renderMenuSelectors();renderFbForm();renderFind();
+  });
+}
+
+/* ===== 出菜：常态忌口直接过滤，状态只调优先级 ===== */
+function scoreItem(text,p){
+  const hits=findLib(text);let sc=0;
+  hits.forEach(it=>{selStates.forEach(k=>{
+    const s=stateByKey(k);if(!s)return;
+    if((it.bias||[]).includes(s.n))sc+=2;
+    if((it.avoid||[]).includes(s.n))sc-=2;
+    if(s.tools&&s.tools.includes(it.tool))sc+=1;
+  })});
+  return sc+Math.random()*.6;
+}
+function pickScored(a){
+  const p=menuPerson();
+  const safe=a.filter(x=>!isBlocked(x[0],p));
+  const pool=safe.length?safe:a;
+  let best=pool[0],bs=-999;pool.forEach(x=>{const s=scoreItem(x[0],p);if(s>bs){bs=s;best=x}});return best;
+}
+function genMenu(force){
+  const key=activeKey(),p=menuPerson();
+  if(!force&&DB.menus[key]){renderMenu();return}
+  const g=POOL.breakfast[p.goal]?p.goal:'energy';
+  DB.menus[key]={who:key,goal:g,states:selStates.slice(),
+    b:pickScored(POOL.breakfast[g]),l:pickScored(POOL.lunch[g]),
+    d:pickScored(POOL.dinner[g]),s:pickScored(POOL.snack[g]),
+    time:new Date().toLocaleDateString('zh-CN')};
+  save();renderMenu();
+}
+function rerollMeal(slot){
+  const m=curMenu();
+  if(!m){toast('先点「按今天的情况出菜」');return}
+  const g=POOL[SLOTKEY[slot]][m.goal]?m.goal:'energy';
+  m[slot]=pickScored(POOL[SLOTKEY[slot]][g]);
+  m.states=selStates.slice();m.time=new Date().toLocaleDateString('zh-CN');
+  save();renderMenu();toast('这一餐已换');
+}
+function renderMenuSelectors(){
+  activeProfileId=activeKey();
+  renderProfileLine();renderFbProfileLine();renderMenu();
+}
+function setMenuMode(k){menuMode=k;renderMenu()}
+function setSlot(k){curSlot=k;renderMenu()}
+function slotName(k){return (DAY.find(x=>x[0]===k)||DAY[0])[1]}
+function renderMenu(){
+  const m=curMenu(),box=document.getElementById('menuBox');if(!box)return;
+  const p=currentPerson();
+  if(!m){box.innerHTML='<div class="empty">点上面「按今天的情况出菜」生成这一餐</div>';return}
+  const stNames=(m.states||[]).map(k=>(stateByKey(k)||{}).n).filter(Boolean);
+  const seg=`<div class="seg" style="margin:0 0 12px">
+    <div class="${menuMode==='one'?'on':''}" onclick="setMenuMode('one')">一餐一餐</div>
+    <div class="${menuMode==='day'?'on':''}" onclick="setMenuMode('day')">看全天</div></div>`;
+  const slotSeg=menuMode==='one'?`<div class="seg" style="margin:0 0 12px">${DAY.map(([k,nm])=>
+    `<div class="${curSlot===k?'on':''}" onclick="setSlot('${k}')">${nm}</div>`).join('')}</div>`:'';
+  const dishes=menuMode==='one'?dishCard(curSlot,slotName(curSlot),m[curSlot])
+    :DAY.map(([slot,nm])=>dishCard(slot,nm,m[slot])).join('');
+  const title=(p?esc(p.name)+' · ':'')+(GOAL_NAME[m.goal]||'体力恢复')+' · '+(menuMode==='one'?slotName(curSlot):'全天');
+  box.innerHTML=`<div class="card">
+    ${seg}
+    <div class="flex-between" style="margin-bottom:8px"><b>${title}</b><span class="muted">${m.time}</span></div>
+    <div class="stateLine">今天的情况：${stNames.length?esc(stNames.join('、')):'未选'}
+      <span onclick="toggleStateDetail()">看说明</span></div>
+    <div id="stateDetail" class="hidden"></div>
+    ${slotSeg}
+    ${dishes}
+  </div>`;
+}
+function dishCard(slot,nm,t){
+  if(!t)return '';
+  return `<div class="meal"><div class="t"><span class="mico">${nm[0]}</span>${esc(nm)} · ${esc(t[0])}</div>
+    <div class="c">${esc(t[1])}</div>
+    <div class="acts"><button class="btn ghost sm" onclick="toggleDish(this,'${slot}')">看做法 ▾</button>
+      <button class="btn ghost sm" onclick="rerollMeal('${slot}')">换这一餐</button></div>
+    <div class="dishbox hidden"></div></div>`;
+}
+function toggleDish(btn,slot){
+  const box=btn.parentElement.nextElementSibling;
+  if(!box.classList.contains('hidden')){box.classList.add('hidden');btn.textContent='看做法 ▾';return}
+  document.querySelectorAll('.dishbox').forEach(x=>x.classList.add('hidden'));
+  document.querySelectorAll('.acts .btn.ghost.sm').forEach(x=>{if(x.textContent.includes('看做法'))x.textContent='看做法 ▾'});
+  const m=curMenu(),t=m&&m[slot],hits=t?findLib(t[0]):[];
+  if(hits.length){
+    box.innerHTML=hits.map(h=>`<div style="margin-bottom:8px">
+      <div class="hh">${esc(h.n)}</div><div>👩‍🍳 ${esc(h.how)}</div>
+      ${h.warn?`<div class="warn">⚠ ${esc(h.warn)}</div>`:''}</div>`).join('');
+  }else{
+    box.innerHTML='<div class="muted">这道菜没在做法库里，去「找菜」页搜菜名看看，或自己收一道菜。</div>';
+  }
+  box.classList.remove('hidden');btn.textContent='收起 ▴';
+}
+function toggleStateDetail(){
+  const d=document.getElementById('stateDetail');if(!d)return;
+  if(!d.classList.contains('hidden')){d.classList.add('hidden');d.innerHTML='';return}
+  const m=curMenu();
+  d.innerHTML=((m&&m.states)||[]).map(k=>{const s=stateByKey(k);return s?`<div class="tip"><b>${esc(s.n)}</b>：${esc(s.desc||s.good||'')}</div>`:''}).join('')
+    ||'<div class="muted">没选情况，按档案目标出菜。</div>';
+  d.classList.remove('hidden');
+}
+
+/* ===== 找菜：按手头食材查能做什么 ===== */
+const QUICK=['鸡蛋','西兰花','牛肉','鸡胸','豆腐','牛奶','燕麦','小米','红薯','虾','鱼','菠菜','番茄','松子','香蕉','酸奶'];
+function renderQuick(){document.getElementById('quickFoods').innerHTML=QUICK.map(k=>`<span class="chip" onclick="addQuick('${k}')">${k}</span>`).join('')}
+function addQuick(k){
+  const el=document.getElementById('findInput');
+  const arr=el.value.split(/[，,\s、]+/).filter(Boolean);
+  if(!arr.includes(k))arr.push(k);
+  el.value=arr.join('、');renderFind();
+}
+function findMatches(q){
+  const all=LIB.map(it=>({n:it.n,how:it.how,warn:it.warn,ing:it.tags.join('、'),note:it.fit||'',own:false}))
+    .concat(DB.recipes.map(r=>({n:r.n,how:r.how,warn:'',ing:r.ing||'',note:'自己收的',own:true})));
+  const meals=[];
+  Object.values(POOL).forEach(group=>Object.values(group).forEach(list=>list.forEach(([n,desc])=>{
+    if(!meals.some(x=>x.n===n))meals.push({n,desc});
+  })));
+  const score=x=>q.filter(k=>(x.n+' '+x.ing).includes(k));
+  let dishes=all.map(x=>({...x,hits:score(x)})).filter(x=>q.length?x.hits.length>0:true);
+  let combos=meals.map(x=>({...x,hits:score(x)})).filter(x=>q.length?x.hits.length>0:false);
+  const p=currentPerson();
+  const badDish=x=>isBlocked(x.n+' '+x.ing,p),badCombo=x=>isBlocked(x.n,p);
+  const blocked=dishes.filter(badDish).length+combos.filter(badCombo).length;
+  dishes=dishes.filter(x=>!badDish(x)); // 常态忌口/过敏：直接从结果里剔除
+  combos=combos.filter(x=>!badCombo(x));
+  dishes.sort((a,b)=>b.hits.length-a.hits.length);
+  combos.sort((a,b)=>b.hits.length-a.hits.length);
+  return {dishes,combos,blocked};
+}
+function renderFind(){
+  const q=(document.getElementById('findInput').value||'').split(/[，,\s、]+/).filter(Boolean);
+  const box=document.getElementById('findBox');
+  if(!q.length){box.innerHTML='<div class="empty">输入食材名，或点上面的常用食材，看看能做什么</div>';return}
+  const {dishes,combos,blocked}=findMatches(q);
+  let html='';
+  if(blocked){
+    const p=currentPerson();
+    const who=p?`「${esc(p.name)}」的常态忌口`:'今天的情况';
+    html+=`<div class="tip" style="margin:0 0 12px">已按${who}避开 ${blocked} 道。</div>`;
+  }
+  if(dishes.length){
+    html+=`<div class="sect">能做的菜（${dishes.length}）</div>`;
+    html+=dishes.map((x,i)=>`<div class="card" style="padding:13px 14px">
+      <div class="flex-between"><b>${esc(x.n)}</b><span class="muted">${x.hits.map(esc).join('、')}</span></div>
+      ${x.note?`<div class="muted">${esc(x.note)}</div>`:''}
+      <div style="margin-top:8px"><span class="addlink" onclick="toggleFindDish(this,${i})">看做法 ▾</span></div>
+      <div class="dishbox hidden">👩‍🍳 ${esc(x.how||'没写做法')}${x.warn?`<div class="warn">⚠ ${esc(x.warn)}</div>`:''}
+        ${x.own?`<div class="warn">自己收的菜，仅供参考</div>`:''}</div></div>`).join('');
+  }
+  if(combos.length){
+    html+=`<div class="sect">餐单搭配参考（${combos.length}）</div><div class="card">`+
+      combos.slice(0,12).map(x=>`<div class="item"><b>${esc(x.n)}</b><div class="muted">${esc(x.desc)} · 命中 ${x.hits.map(esc).join('、')}</div></div>`).join('')+'</div>';
+  }
+  box.innerHTML=html||'<div class="empty">没找到，换个食材名试试，或自己收一道菜</div>';
+  window.__findDishes=dishes;
+}
+function toggleFindDish(el,i){
+  const box=el.parentElement.nextElementSibling;
+  if(box.classList.contains('hidden')){box.classList.remove('hidden');el.textContent='收起 ▴'}
+  else{box.classList.add('hidden');el.textContent='看做法 ▾'}
+}
+function toggleRecipeForm(){document.getElementById('recipeForm').classList.toggle('hidden')}
+function saveRecipe(){
+  const n=rName.value.trim();if(!n){toast('先填菜名');return}
+  if(LIB.some(it=>it.n===n)||DB.recipes.some(r=>r.n===n)){toast('已有同名菜，别重复收');return}
+  const p=currentPerson(),ing=rIng.value.trim();
+  DB.recipes.push({id:'r'+Date.now(),n,ing,how:rHow.value.trim(),src:rSrc.value.trim()});
+  save();toggleRecipeForm();
+  ['rName','rIng','rHow','rSrc'].forEach(i=>document.getElementById(i).value='');
+  renderFind();
+  toast(isBlocked(n+' '+ing,p)?'⚠ 已收进，但用了忌口食材，吃之前自己留意下':'已收进，找菜时搜得到');
+}
+
+/* ===== 反馈（简化） ===== */
+let fbRate={am:'',gut:''};
+function renderFbForm(){
+  renderFbProfileLine();
+  document.querySelectorAll('.rate').forEach(r=>{const k=r.dataset.k;
+    r.querySelectorAll('div').forEach(d=>{d.classList.toggle('on',fbRate[k]===d.dataset.v);
+      d.onclick=()=>{fbRate[k]=d.dataset.v;r.querySelectorAll('div').forEach(x=>x.classList.remove('on'));d.classList.add('on')}})});
+}
+function saveFb(){
+  if(!fbRate.am&&!fbRate.gut){toast('至少选一个感受');return}
+  const p=currentPerson(),who=p?p.id:STD_KEY;
+  DB.fb.unshift({id:Date.now(),who,name:p?p.name:'标准版',date:new Date().toLocaleDateString('zh-CN'),
+    am:fbRate.am,gut:fbRate.gut});
+  save();fbRate={am:'',gut:''};renderFbForm();renderFbList();
+  const arr=DB.fb.filter(f=>f.who===who).slice(0,3);
+  let t='';
+  if(arr.filter(f=>f.am==='bad').length>=2)t+='上午常犯困，早餐加个鸡蛋或换慢碳；';
+  if(arr.filter(f=>f.gut==='bad').length>=2)t+='晚上常胀，晚餐少油、七分饱；';
+  toast(t?('小建议：'+t):'记下了，继续观察');
+}
+function renderFbList(){
+  const box=document.getElementById('fbList');
+  if(!DB.fb.length){box.innerHTML='<div class="empty">还没有反馈记录</div>';return}
+  const txt={am:{good:'精神好',ok:'一般',bad:'犯困'},gut:{good:'舒服',ok:'一般',bad:'胀/不适'}};
+  box.innerHTML=DB.fb.slice(0,8).map(f=>`<div class="item">
+    <div class="flex-between"><b>${esc(f.name)}</b><span class="muted">${f.date} <span class="del" onclick="delFb(${f.id})">删</span></span></div>
+    <div class="muted">${f.am?'上午：'+txt.am[f.am]:''}${f.gut?' · 晚上肠胃：'+txt.gut[f.gut]:''}</div></div>`).join('');
+}
+function delFb(id){DB.fb=DB.fb.filter(f=>f.id!==id);save();renderFbList()}
+
+/* ===== 导出 / 导入 / 设置 ===== */
+function copyText(t,msg){
+  if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{});
+  const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';
+  document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();toast(msg||'已复制');
+}
+function downloadBackup(){
+  const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='食域数据备份.json';a.click();
+  toast('已下载备份文件');
+}
+function applyBackup(d){
+  if(!d||!d.people){toast('格式不对，不是食域备份');return false}
+  DB=d;DB.menus=DB.menus||{};DB.fb=DB.fb||[];DB.recipes=DB.recipes||[];DB.customStates=DB.customStates||[];
+  if(DB.theme==='cream')DB.theme='adv';if(DB.theme==='mint')DB.theme='four';
+  DB.theme=['baby','adv','four'].includes(DB.theme)?DB.theme:'baby';
+  migrate(DB);document.body.dataset.theme=DB.theme;
+  save();activeProfileId=null;renderPeople();renderMenuSelectors();renderStateChips();renderQuick();renderFind();renderFbForm();renderFbList();
+  toast('恢复成功');return true;
+}
+function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{if(applyBackup(JSON.parse(r.result)))closeSheet()}catch(err){toast('读取失败')}};
+  r.readAsText(f);}
+function humanText(){
+  const L=['食域 · 数据一览'];
+  L.push('档案 '+DB.people.length+' 份：'+(DB.people.map(p=>{
+    const al=allergyNames(p);
+    return p.name+'（'+(GOAL_NAME[p.goal]||'体力恢复')+(al.length?' · 忌口'+al.join('、'):'')+'）';
+  }).join('、')||'无（标准版）'));
+  const ms=Object.values(DB.menus||{});
+  if(ms.length){const m=ms[0];
+    L.push('餐单（'+(m.time||'')+'）'+(m.states&&m.states.length?' · 情况：'+m.states.map(k=>(stateByKey(k)||{}).n||k).join('、'):''));
+    DAY.forEach(([k,n])=>{if(m[k])L.push('  '+n+'：'+m[k][0])});
+  }else L.push('餐单：还没有生成');
+  L.push('自己收的菜 '+DB.recipes.length+' 道 · 反馈 '+DB.fb.length+' 条');
+  return L.join('\n');
+}
+function openBackup(mode){
+  const txt=JSON.stringify(DB),human=humanText();
+  openSheet('导出 / 导入','数据只存在这台设备的浏览器里，换设备记得先复制备份。',`
+    <div class="sect">数据一览</div>
+    <textarea id="bkHuman" readonly style="min-height:140px;font-size:13px">${esc(human)}</textarea>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1" onclick="copyText(document.getElementById('bkHuman').value,'已复制一览')">复制一览</button></div>
+    <div class="sect">发给朋友 / 换设备（完整备份）</div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn" style="flex:1" onclick="copyText(document.getElementById('bkOut').value,'已复制完整备份，粘贴到「导入」即可恢复')">复制完整备份</button>
+      <button class="btn ghost" onclick="downloadBackup()">下载文件</button></div>
+    <div class="sect">恢复备份</div>
+    <textarea id="bkIn" style="min-height:70px;font-size:12px" placeholder="把完整备份粘到这里"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn" style="flex:1" onclick="restoreText()">按文本恢复</button>
+      <button class="btn ghost" onclick="document.getElementById('imp').click()">选文件</button></div>
+    <div class="tip">恢复会覆盖本机现有数据，先复制一份自己的备份更稳妥。</div>
+    <textarea id="bkOut" readonly class="hidden">${esc(txt)}</textarea>`);
+  if(mode==='import'){const el=document.getElementById('bkIn');if(el)el.focus()}
+}
+function restoreText(){
+  const t=document.getElementById('bkIn').value.trim();if(!t){toast('先粘贴备份');return}
+  if(t.charAt(0)!=='{'){toast('这是给人看的一览，不是完整备份');return}
+  try{if(applyBackup(JSON.parse(t)))closeSheet()}catch(e){toast('备份内容不对')}
+}
+function openSettings(){
+  const themes=THEMES.map(t=>`<div class="theme ${DB.theme===t.k?'on':''}" onclick="setTheme('${t.k}')">
+    <div class="dots">${t.dots.map(c=>`<i style="background:${c}"></i>`).join('')}</div>
+    <div class="nm">${esc(t.n)}</div></div>`).join('');
+  openSheet('设置','',`<div class="sect">配色</div>${themes}
+    <div class="tip">数据只存浏览器本地，换设备或清缓存会丢，记得用「导出」里的「复制完整备份」。</div>`);
+}
+
+/* ===== Tab & 初始化 ===== */
+function showTab(k){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===k));
+  ['people','menu','find','fb'].forEach(x=>document.getElementById('p-'+x).classList.add('hidden'));
+  document.getElementById('p-'+k).classList.remove('hidden');
+  if(k==='menu'){renderMenuSelectors();renderStateChips()}
+  if(k==='find')renderFind();
+  if(k==='fb'){renderFbForm();renderFbList()}
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>showTab(t.dataset.t));
+document.body.dataset.theme=DB.theme;
+renderPeople();renderMenuSelectors();renderStateChips();renderAllergyChips([]);
+renderQuick();renderFind();renderFbForm();renderFbList();
+</script>
+</body>
+</html>

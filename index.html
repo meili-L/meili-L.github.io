@@ -369,9 +369,43 @@ ul { margin: 0; padding: 0; list-style: none; }
 .dp-export{text-align:center;background:#37cca3;color:#062E40;font-weight:800;font-size:13px;border-radius:99px;padding:11px;margin-bottom:4px}
 .dp-scene .m-tip{position:absolute;left:22px;right:22px;bottom:16px;margin-top:0;padding-top:0;color:#8FB6C6;font-size:10px}
 
+/* 食域 · 饮食助手 */
+.mini-shiyu{padding:0!important;background:#F5FBFE!important;color:#3E4F5A!important}
+.sy-scene{position:absolute;inset:0;padding:20px 22px 44px;display:flex;flex-direction:column;justify-content:center}
+.mini.play.mini-shiyu .sy-scene.a{animation:sl-a 6.4s var(--ease) infinite}
+.mini.play.mini-shiyu .sy-scene.b{animation:sl-b 6.4s var(--ease) infinite}
+.sy-top{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:800;margin-bottom:14px}
+.sy-logo{width:26px;height:26px;border-radius:7px;background:#7588C6;color:#fff;display:grid;place-items:center;font-size:14px;flex:0 0 auto}
+.sy-state{margin-left:auto;margin-right:60px;font-size:10px;font-weight:700;background:#EAF7FE;color:#656E83;border-radius:99px;padding:4px 10px;white-space:nowrap}
+.sy-label{font-size:11px;font-weight:700;color:#8A9AA6;margin-bottom:8px}
+.sy-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.sy-chips i{font-style:normal;font-size:11px;font-weight:700;padding:6px 11px;border-radius:99px;background:#EAF7FE;color:#656E83}
+.sy-chips i.on{background:#656E83;color:#fff}
+.sy-meal{background:#fff;border:1px solid #E7F2F9;border-radius:12px;padding:12px 13px;box-shadow:0 8px 20px -12px rgba(62,79,90,.25)}
+.sy-mealhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:12px}
+.sy-seg{background:#EAF7FE;border-radius:8px;padding:3px;display:flex;gap:2px}
+.sy-seg em{font-style:normal;font-size:10px;font-weight:700;padding:4px 9px;border-radius:6px;color:#8A9AA6}
+.sy-seg em.on{background:#fff;color:#3E4F5A;box-shadow:0 1px 2px rgba(62,79,90,.1)}
+.sy-mealhead b{font-size:12px;color:#3E4F5A}
+.sy-dish{display:flex;gap:10px;align-items:center;padding:10px 0 8px;border-top:1px solid #E7F2F9}
+.sy-ico{width:34px;height:34px;border-radius:10px;background:#EAF7FE;display:grid;place-items:center;font-size:17px;flex:0 0 auto}
+.sy-dish b{display:block;font-size:12px;color:#3E4F5A}
+.sy-dish small{display:block;font-size:10px;color:#8A9AA6;margin-top:2px}
+.sy-btns{display:flex;gap:8px}
+.sy-btns span{font-size:10px;font-weight:700;color:#7588C6;background:#EAF7FE;border-radius:7px;padding:6px 10px}
+.sy-search{background:#fff;border:1px solid #E7F2F9;border-radius:10px;padding:10px 12px;font-size:11px;color:#8A9AA6;margin-bottom:10px}
+.sy-quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.sy-quick span{font-size:10px;font-weight:700;color:#656E83;background:#EAF7FE;border-radius:99px;padding:5px 10px}
+.sy-list{display:flex;flex-direction:column;gap:8px}
+.sy-item{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #E7F2F9;border-radius:10px;padding:9px 11px;font-size:11px}
+.sy-item b{color:#3E4F5A}
+.sy-item small{color:#8A9AA6;font-size:10px}
+.sy-item em{margin-left:auto;font-style:normal;font-size:10px;font-weight:700;color:#7588C6}
+.sy-scene .m-tip{position:absolute;left:22px;right:22px;bottom:16px;margin-top:0;padding-top:0;color:#8A9AA6;font-size:10px}
+
 @media (prefers-reduced-motion: reduce){
   .mini *{animation:none!important;opacity:1!important;transform:none!important;stroke-dashoffset:0!important;width:auto!important}
-  .mini-tange .m-scene.home,.mini-call .cl-scene.b,.mini-slides .sl-scene.b,.mini-docpad .dp-scene.b{display:none!important}
+  .mini-tange .m-scene.home,.mini-call .cl-scene.b,.mini-slides .sl-scene.b,.mini-docpad .dp-scene.b,.mini-shiyu .sy-scene.b{display:none!important}
 }
 
 /* ---------- About ---------- */
@@ -722,6 +756,16 @@ const works = [
     link: "docxpad.html",
   },
   {
+    title: "食域",
+    category: "miniapp",
+    year: "2026",
+    desc: "私人饮食助手：按今天的情况一餐一餐出菜，建了档案就显示名字、忌口一直自动避开；也能按食材名搜能做什么菜。数据只存本机。",
+    tags: ["小程序", "饮食助手", "本地存储"],
+    demo: "shiyu",
+    tone: { bg: "#F5FBFE", fg: "#7588C6", soft: "#D2EEFC" },
+    link: "shiyu.html",
+  },
+  {
     title: "踏歌而行",
     category: "miniapp",
     year: "2026",
@@ -871,6 +915,29 @@ function buildMini(work) {
         </div>
         <div class="dp-export">↓ 导出可编辑 Word</div>
         <div class="m-tip">Word / WPS 打开后可继续编辑</div>
+      </div>`;
+  } else if (work.demo === "shiyu") {
+    html = `<div class="sy-scene a">
+        <div class="sy-top"><span class="sy-logo">食</span><b>食域</b><i class="sy-state">私人版 · 阿凯</i></div>
+        <div class="sy-label">今天什么情况（可多选）</div>
+        <div class="sy-chips"><i class="on">平常</i><i>劳累后恢复</i><i>上火</i></div>
+        <div class="sy-meal">
+          <div class="sy-mealhead"><span class="sy-seg"><em class="on">一餐一餐</em><em>看全天</em></span><b>晚餐</b></div>
+          <div class="sy-dish"><span class="sy-ico">🥗</span><div><b>山药小米米糊 + 蒸蛋 + 青菜</b><small>按档案目标出菜 · 忌口已避开</small></div></div>
+          <div class="sy-btns"><span>看做法 ▾</span><span>换这一餐</span></div>
+        </div>
+        <div class="m-tip">建档显示名字，忌口一直自动避开</div>
+      </div>
+      <div class="sy-scene b">
+        <div class="sy-top"><span class="sy-logo">食</span><b>按食材找菜</b><i class="sy-state">忌口已避开</i></div>
+        <div class="sy-search">🔍 输入食材名，比如「西兰花」</div>
+        <div class="sy-quick"><span>西兰花</span><span>鸡蛋</span><span>豆腐</span><span>番茄</span></div>
+        <div class="sy-list">
+          <div class="sy-item"><b>蒜蓉西兰花</b><small>西兰花 · 蒜</small><em>看做法</em></div>
+          <div class="sy-item"><b>番茄炒蛋</b><small>番茄 · 鸡蛋</small><em>看做法</em></div>
+          <div class="sy-item"><b>西兰花炒豆腐</b><small>西兰花 · 豆腐</small><em>看做法</em></div>
+        </div>
+        <div class="m-tip">按菜名搜能做什么菜，不凑采购清单</div>
       </div>`;
   } else if (work.demo === "call") {
     html = `<div class="cl-scene a">
